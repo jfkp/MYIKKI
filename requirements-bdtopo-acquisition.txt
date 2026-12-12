@@ -1,0 +1,6 @@
+requests>=2.32
+py7zr>=0.22
+pyogrio>=0.9
+pyproj>=3.6
+PyYAML>=6.0
+psycopg[binary]>=3.2

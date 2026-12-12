@@ -1,0 +1,197 @@
+
+BEGIN;
+
+-- =========================================================
+-- 1. SNAPSHOT : cycle de vie et périmètre
+-- =========================================================
+
+CREATE TABLE meta.gold_snapshot_v2 (
+    snapshot_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    domain_name VARCHAR(50) NOT NULL,
+    scope_key VARCHAR(100) NOT NULL,
+
+    vintage DATE,
+
+    status VARCHAR(20) NOT NULL DEFAULT 'BUILDING',
+
+    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+
+    error_message TEXT,
+
+    CONSTRAINT ck_gold_snapshot_v2_domain
+        CHECK (length(trim(domain_name)) > 0),
+
+    CONSTRAINT ck_gold_snapshot_v2_scope
+        CHECK (length(trim(scope_key)) > 0),
+
+    CONSTRAINT ck_gold_snapshot_v2_status
+        CHECK (
+            status IN (
+                'BUILDING',
+                'READY',
+                'ACTIVE',
+                'RETIRED',
+                'FAILED'
+            )
+        ),
+
+    CONSTRAINT ck_gold_snapshot_v2_dates
+        CHECK (
+            (completed_at IS NULL OR completed_at >= started_at)
+            AND
+            (published_at IS NULL OR completed_at IS NOT NULL)
+        ),
+
+    -- Nécessaire pour la FK composite du pointeur actif.
+    CONSTRAINT uq_gold_snapshot_v2_scope
+        UNIQUE (snapshot_id, domain_name, scope_key)
+);
+
+
+-- Un seul snapshot ACTIVE par domaine et périmètre.
+CREATE UNIQUE INDEX ux_gold_snapshot_v2_active_scope
+    ON meta.gold_snapshot_v2 (domain_name, scope_key)
+    WHERE status = 'ACTIVE';
+
+CREATE INDEX ix_gold_snapshot_v2_domain_scope_started
+    ON meta.gold_snapshot_v2 (
+        domain_name,
+        scope_key,
+        started_at DESC
+    );
+
+CREATE INDEX ix_gold_snapshot_v2_status_started
+    ON meta.gold_snapshot_v2 (status, started_at DESC);
+
+
+-- =========================================================
+-- 2. SOURCE : provenance des données Silver
+-- =========================================================
+
+CREATE TABLE meta.gold_snapshot_source_v2 (
+    snapshot_id UUID NOT NULL,
+
+    source_name VARCHAR(100) NOT NULL,
+
+    execution_id UUID NOT NULL,
+    dataset_version_id BIGINT,
+
+    content_hash VARCHAR(128),
+
+    records_read BIGINT,
+    records_loaded BIGINT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_gold_snapshot_source_v2
+        PRIMARY KEY (
+            snapshot_id,
+            source_name,
+            execution_id
+        ),
+
+    CONSTRAINT fk_gold_snapshot_source_v2_snapshot
+        FOREIGN KEY (snapshot_id)
+        REFERENCES meta.gold_snapshot_v2(snapshot_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_gold_snapshot_source_v2_execution
+        FOREIGN KEY (execution_id)
+        REFERENCES meta.ingestion_execution(execution_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_gold_snapshot_source_v2_dataset
+        FOREIGN KEY (dataset_version_id)
+        REFERENCES meta.dataset_version(dataset_version_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT ck_gold_snapshot_source_v2_counts
+        CHECK (
+            (records_read IS NULL OR records_read >= 0)
+            AND
+            (records_loaded IS NULL OR records_loaded >= 0)
+        )
+);
+
+CREATE INDEX ix_gold_snapshot_source_v2_execution
+    ON meta.gold_snapshot_source_v2 (execution_id);
+
+CREATE INDEX ix_gold_snapshot_source_v2_dataset
+    ON meta.gold_snapshot_source_v2 (dataset_version_id);
+
+
+-- =========================================================
+-- 3. OBJECT : résultats des objets Gold
+-- =========================================================
+
+CREATE TABLE meta.gold_snapshot_object_v2 (
+    snapshot_id UUID NOT NULL,
+
+    object_name VARCHAR(150) NOT NULL,
+
+    records_written BIGINT,
+    records_rejected BIGINT,
+    records_repaired BIGINT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_gold_snapshot_object_v2
+        PRIMARY KEY (snapshot_id, object_name),
+
+    CONSTRAINT fk_gold_snapshot_object_v2_snapshot
+        FOREIGN KEY (snapshot_id)
+        REFERENCES meta.gold_snapshot_v2(snapshot_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT ck_gold_snapshot_object_v2_counts
+        CHECK (
+            (records_written IS NULL OR records_written >= 0)
+            AND
+            (records_rejected IS NULL OR records_rejected >= 0)
+            AND
+            (records_repaired IS NULL OR records_repaired >= 0)
+        )
+);
+
+
+-- =========================================================
+-- 4. CONTROL : pointeur actif par domaine et périmètre
+-- =========================================================
+
+CREATE TABLE meta.gold_snapshot_control_v2 (
+    domain_name VARCHAR(50) NOT NULL,
+    scope_key VARCHAR(100) NOT NULL,
+
+    active_snapshot_id UUID,
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_gold_snapshot_control_v2
+        PRIMARY KEY (domain_name, scope_key),
+
+    CONSTRAINT fk_gold_snapshot_control_v2_active
+        FOREIGN KEY (
+            active_snapshot_id,
+            domain_name,
+            scope_key
+        )
+        REFERENCES meta.gold_snapshot_v2 (
+            snapshot_id,
+            domain_name,
+            scope_key
+        )
+        ON DELETE RESTRICT
+);
+
+COMMIT;
+
+GRANT SELECT, INSERT, UPDATE
+ON TABLE
+    meta.gold_snapshot_v2,
+    meta.gold_snapshot_source_v2,
+    meta.gold_snapshot_object_v2,
+    meta.gold_snapshot_control_v2
+TO ban_app;

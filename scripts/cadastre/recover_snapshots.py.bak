@@ -1,0 +1,377 @@
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+from psycopg import sql
+from psycopg.rows import dict_row
+
+# Compatibilité avec :
+# python -m scripts.cadastre.recover_snapshots
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.common.config_loader import load_yaml
+from scripts.common.database import get_connection
+from scripts.common.paths import CADASTRE_INGESTION_CONFIG
+
+from scripts.cadastre.load_gold import (
+    get_settings,
+    relation,
+    snapshot_lock_key,
+)
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s",
+    stream=sys.stdout,
+)
+
+logger = logging.getLogger("cadastre-snapshot-recovery")
+
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+def load_settings() -> dict[str, Any]:
+    return get_settings(load_yaml(CADASTRE_INGESTION_CONFIG))
+
+
+# ---------------------------------------------------------------------------
+# Recherche des snapshots candidats
+# ---------------------------------------------------------------------------
+
+def find_candidates(
+    settings: dict[str, Any],
+    older_than_hours: int,
+    snapshot_id: uuid.UUID | None = None,
+) -> list[dict[str, Any]]:
+
+    snapshot_schema, snapshot_name = settings["snapshot_table"]
+    snapshot_table = relation(snapshot_schema, snapshot_name)
+
+    query = sql.SQL("""
+        SELECT
+            snapshot_id,
+            domain_name,
+            scope_key,
+            status,
+            started_at,
+            CURRENT_TIMESTAMP - started_at AS age
+        FROM {}
+        WHERE domain_name = %s
+          AND status = %s
+          AND started_at <= CURRENT_TIMESTAMP - (%s * INTERVAL '1 hour')
+          AND (%s::uuid IS NULL OR snapshot_id = %s::uuid)
+        ORDER BY started_at
+    """).format(snapshot_table)
+
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute(
+                query,
+                (
+                    settings["domain_name"],
+                    settings["initial_status"],
+                    older_than_hours,
+                    snapshot_id,
+                    snapshot_id,
+                ),
+            )
+
+            return cursor.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# Vérification et récupération d'un snapshot
+# ---------------------------------------------------------------------------
+
+def inspect_or_recover_candidate(
+    candidate: dict[str, Any],
+    settings: dict[str, Any],
+    older_than_hours: int,
+    apply: bool,
+) -> str:
+
+    snapshot_id = candidate["snapshot_id"]
+    lock_key = snapshot_lock_key(snapshot_id)
+
+    snapshot_schema, snapshot_name = settings["snapshot_table"]
+    snapshot_table = relation(snapshot_schema, snapshot_name)
+
+    lock_acquired = False
+
+    with get_connection() as connection:
+
+        # Le verrou advisory est un verrou de session.
+        # Autocommit évite qu'une transaction SQL en erreur
+        # empêche sa libération explicite.
+        connection.autocommit = True
+
+        try:
+
+            # 1. Essayer d'acquérir le verrou du snapshot.
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_try_advisory_lock(%s)",
+                    (lock_key,),
+                )
+
+                lock_acquired = cursor.fetchone()[0]
+
+            # Une construction détient déjà le verrou.
+            if not lock_acquired:
+                return "ACTIVE_BUILD"
+
+            # 2. Mode diagnostic : aucune modification.
+            if not apply:
+                return "RECOVERABLE"
+
+            # 3. Récupération effective.
+            #
+            # Les conditions sont revérifiées dans l'UPDATE :
+            # - snapshot toujours BUILDING ;
+            # - snapshot toujours assez ancien.
+            #
+            # Cela protège contre un changement d'état intervenu
+            # entre la recherche initiale et cette opération.
+            update_query = sql.SQL("""
+                UPDATE {}
+                SET
+                    status = %s,
+                    completed_at = CURRENT_TIMESTAMP,
+                    error_message = %s
+                WHERE snapshot_id = %s
+                  AND domain_name = %s
+                  AND status = %s
+                  AND started_at <= CURRENT_TIMESTAMP - (%s * INTERVAL '1 hour')
+                RETURNING snapshot_id
+            """).format(snapshot_table)
+
+            reason = (
+                "Récupération administrative : snapshot BUILDING ancien "
+                f"d'au moins {older_than_hours} heures, "
+                "sans verrou de construction actif."
+            )
+
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    update_query,
+                    (
+                        settings["failed_status"],
+                        reason[:8000],
+                        snapshot_id,
+                        settings["domain_name"],
+                        settings["initial_status"],
+                        older_than_hours,
+                    ),
+                )
+
+                updated = cursor.fetchone()
+
+            if updated:
+                return "MARKED_FAILED"
+
+            return "STATE_CHANGED"
+
+        finally:
+
+            # 4. Libération uniquement si le verrou a été acquis.
+            if lock_acquired:
+                try:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            "SELECT pg_advisory_unlock(%s)",
+                            (lock_key,),
+                        )
+
+                        unlocked = cursor.fetchone()[0]
+
+                    if not unlocked:
+                        logger.error(
+                            "Le verrou advisory du snapshot %s "
+                            "n'a pas pu être libéré.",
+                            snapshot_id,
+                        )
+
+                except Exception:
+                    logger.exception(
+                        "Impossible de libérer le verrou du snapshot %s",
+                        snapshot_id,
+                    )
+
+
+# ---------------------------------------------------------------------------
+# Orchestration
+# ---------------------------------------------------------------------------
+
+def run(
+    older_than_hours: int = 24,
+    apply: bool = False,
+    snapshot_id: uuid.UUID | None = None,
+) -> int:
+
+    if older_than_hours < 1:
+        raise ValueError(
+            "--older-than-hours doit être supérieur ou égal à 1."
+        )
+
+    settings = load_settings()
+
+    candidates = find_candidates(
+        settings=settings,
+        older_than_hours=older_than_hours,
+        snapshot_id=snapshot_id,
+    )
+
+    print("=== DIAGNOSTIC DES SNAPSHOTS BUILDING ===")
+    print(f"Domaine          : {settings['domain_name']}")
+    print(f"Seuil            : {older_than_hours} heure(s)")
+    print(f"Mode             : {'APPLICATION' if apply else 'DIAGNOSTIC'}")
+    print(f"Candidats        : {len(candidates)}")
+
+    if not candidates:
+        print("Aucun snapshot BUILDING ne dépasse le seuil.")
+        return 0
+
+    counts = {
+        "ACTIVE_BUILD": 0,
+        "RECOVERABLE": 0,
+        "MARKED_FAILED": 0,
+        "STATE_CHANGED": 0,
+    }
+
+    for candidate in candidates:
+
+        snapshot_id_value = candidate["snapshot_id"]
+
+        result = inspect_or_recover_candidate(
+            candidate=candidate,
+            settings=settings,
+            older_than_hours=older_than_hours,
+            apply=apply,
+        )
+
+        counts[result] += 1
+
+        if result == "ACTIVE_BUILD":
+            label = "CONSTRUCTION ACTIVE - aucune modification"
+
+        elif result == "RECOVERABLE":
+            label = (
+                "RÉCUPÉRABLE - aucune modification "
+                "(ajouter --apply)"
+            )
+
+        elif result == "MARKED_FAILED":
+            label = "PASSÉ À FAILED"
+
+        else:
+            label = "ÉTAT MODIFIÉ ENTRE-TEMPS - aucune modification"
+
+        print(
+            f"[{label}] {snapshot_id_value} | "
+            f"{candidate['domain_name']}/{candidate['scope_key']} | "
+            f"début={candidate['started_at']} | "
+            f"âge={candidate['age']}"
+        )
+
+    # Bilan
+    print("\n=== BILAN ===")
+
+    print(
+        "Constructions encore verrouillées : "
+        f"{counts['ACTIVE_BUILD']}"
+    )
+
+    if apply:
+        print(
+            "Snapshots passés à FAILED         : "
+            f"{counts['MARKED_FAILED']}"
+        )
+    else:
+        print(
+            "Snapshots récupérables            : "
+            f"{counts['RECOVERABLE']}"
+        )
+        print("Aucune donnée n'a été modifiée.")
+
+    print(
+        "États modifiés entre lecture/test  : "
+        f"{counts['STATE_CHANGED']}"
+    )
+
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main() -> int:
+
+    parser = argparse.ArgumentParser(
+        description=(
+            "Diagnostic et récupération contrôlée "
+            "des snapshots Cadastre abandonnés."
+        )
+    )
+
+    parser.add_argument(
+        "--older-than-hours",
+        type=int,
+        default=24,
+        help="Âge minimal d'un snapshot BUILDING (défaut : 24 heures).",
+    )
+
+    parser.add_argument(
+        "--snapshot-id",
+        help=(
+            "Limiter le traitement à un snapshot précis. "
+            "Le seuil d'âge reste appliqué."
+        ),
+    )
+
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help=(
+            "Passer à FAILED les snapshots anciens "
+            "dont le verrou de construction est libre."
+        ),
+    )
+
+    args = parser.parse_args()
+
+    try:
+
+        target_id = (
+            uuid.UUID(args.snapshot_id)
+            if args.snapshot_id
+            else None
+        )
+
+        return run(
+            older_than_hours=args.older_than_hours,
+            apply=args.apply,
+            snapshot_id=target_id,
+        )
+
+    except Exception:
+        logger.exception(
+            "Échec du diagnostic/rétablissement des snapshots."
+        )
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

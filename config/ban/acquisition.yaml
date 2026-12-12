@@ -1,0 +1,121 @@
+# ============================================================================
+# ACQUISITION BAN
+# Source, sélection territoriale, schéma CSV, validation, Bronze et Content Store.
+# ============================================================================
+
+source:
+  name: "ban"
+  resource_name: "adresses"
+  country_code: "FR"
+  vintage: "latest"
+
+  # Mode par défaut conservé pour la non-régression : département 34.
+  # Surcharges CLI : --departments 34,30,13 ou --national.
+  scope:
+    default_mode: "departments"
+    type: "department"
+    code: "34"
+    codes:
+      - "34"
+    national_type: "country"
+    national_code: "FR"
+
+  # Répertoire officiel BAN CSV avec identifiants.
+  urls:
+    department_template: "https://adresse.data.gouv.fr/data/ban/adresses/latest/csv-with-ids/adresses-with-ids-{scope_code}.csv.gz"
+    national: "https://adresse.data.gouv.fr/data/ban/adresses/latest/csv-with-ids/adresses-with-ids-france.csv.gz"
+
+  # URL historique conservée pour les anciens scripts qui la lisent directement.
+  url: "https://adresse.data.gouv.fr/data/ban/adresses/latest/csv-with-ids/adresses-with-ids-34.csv.gz"
+
+  format: "csv"
+  compression: "gzip"
+  encoding: "utf-8"
+  delimiter: ";"
+
+  # Schéma CSV unique : validation acquisition et mapping Silver.
+  csv_schema:
+    columns:
+      - name: id
+        type: text
+      - name: id_fantoir
+        type: text
+      - name: numero
+        type: text
+      - name: rep
+        type: text
+      - name: nom_voie
+        type: text
+      - name: code_postal
+        type: text
+      - name: code_insee
+        type: text
+      - name: nom_commune
+        type: text
+      - name: code_insee_ancienne_commune
+        type: text
+      - name: nom_ancienne_commune
+        type: text
+      - name: x
+        type: numeric
+      - name: y
+        type: numeric
+      - name: lon
+        type: numeric
+      - name: lat
+        type: numeric
+      - name: type_position
+        type: text
+      - name: alias
+        type: text
+      - name: nom_ld
+        type: text
+      - name: libelle_acheminement
+        type: text
+      - name: nom_afnor
+        type: text
+      - name: source_position
+        type: text
+      - name: source_nom_voie
+        type: text
+      - name: certification_commune
+        type: integer
+      - name: cad_parcelles
+        type: text
+      - name: id_ban_adresse
+        type: text
+      - name: id_ban_toponyme
+        type: text
+      - name: id_ban_commune
+        type: text
+
+acquisition:
+  output:
+    # Répertoire historique : le fichier unique reste publié uniquement
+    # pour le scénario mono-département 34 afin de préserver normalize_ban.py.
+    directory: "data/bronze/ban"
+    filename: "adresses-with-ids.csv.gz"
+
+    # Copies de commodité latest par périmètre, liées au Content Store lorsque
+    # le système de fichiers autorise les liens physiques.
+    latest_directory: "data/bronze/ban/latest"
+    department_filename_template: "adresses-with-ids-{scope_code}.csv.gz"
+    national_filename: "adresses-with-ids-france.csv.gz"
+    retention: "latest_only_per_scope"
+
+  validation:
+    checksum: "sha256"
+    check_compression: true
+    check_csv_structure: true
+
+  manifest:
+    directory: "data/bronze/ban/manifests"
+    retention: "all"
+    format: "json"
+
+storage:
+  bronze_root: "data/bronze/ban"
+  content_store:
+    root: "data/content_store/sha256"
+    suffix: ".csv.gz"
+    identity: "sha256"

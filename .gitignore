@@ -1,0 +1,18 @@
+# Données locales
+/data/
+
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Variables et secrets
+.env
+.env.*
+!.env.example
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Logs
+*.log

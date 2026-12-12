@@ -1,0 +1,107 @@
+-- =============================================================================
+-- Droits applicatifs BD TOPO / BAN - rôle ban_app
+-- Base cible : ban_geolocalisation
+--
+-- À exécuter avec un rôle administrateur ou propriétaire des objets concernés.
+-- Le rôle ban_app doit déjà exister.
+--
+-- Périmètre :
+--   meta.acquisition_dataset     : SELECT
+--   meta.ingestion_execution    : SELECT, INSERT, UPDATE
+--   tables du schéma silver     : SELECT, INSERT, UPDATE, DELETE, TRUNCATE
+--   séquences du schéma silver  : USAGE, SELECT
+--
+-- Aucun droit DDL n'est accordé. Aucun droit sur gold n'est accordé.
+-- =============================================================================
+
+BEGIN;
+
+-- Accès aux schémas
+GRANT USAGE ON SCHEMA meta TO ban_app;
+GRANT USAGE ON SCHEMA silver TO ban_app;
+
+-- Référentiel d'acquisition : lecture uniquement.
+GRANT SELECT
+ON TABLE meta.acquisition_dataset
+TO ban_app;
+
+-- Cycle de vie des exécutions : création et mise à jour des statuts,
+-- compteurs, dates de fin et informations d'erreur.
+-- Pas de DELETE ni TRUNCATE sur les métadonnées d'exécution.
+GRANT SELECT, INSERT, UPDATE
+ON TABLE meta.ingestion_execution
+TO ban_app;
+
+-- Tables Silver existantes : droits nécessaires aux chargements,
+-- reprises, corrections et rechargements.
+GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE
+ON ALL TABLES IN SCHEMA silver
+TO ban_app;
+
+-- Séquences Silver, notamment celles utilisées par les colonnes IDENTITY.
+GRANT USAGE, SELECT
+ON ALL SEQUENCES IN SCHEMA silver
+TO ban_app;
+
+COMMIT;
+
+-- =============================================================================
+-- DROITS PAR DÉFAUT POUR LES FUTURES TABLES / SÉQUENCES SILVER
+--
+-- À exécuter en tant que propriétaire des futurs objets, ou adapter
+-- FOR ROLE au rôle qui exécutera les CREATE TABLE.
+--
+-- Remplacer <ROLE_PROPRIETAIRE_SILVER> par le nom réel du rôle propriétaire.
+-- ALTER DEFAULT PRIVILEGES ne modifie pas les objets existants.
+-- =============================================================================
+
+-- ALTER DEFAULT PRIVILEGES FOR ROLE <ROLE_PROPRIETAIRE_SILVER>
+--     IN SCHEMA silver
+--     GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON TABLES TO ban_app;
+
+-- ALTER DEFAULT PRIVILEGES FOR ROLE <ROLE_PROPRIETAIRE_SILVER>
+--     IN SCHEMA silver
+--     GRANT USAGE, SELECT ON SEQUENCES TO ban_app;
+
+-- =============================================================================
+-- CONTRÔLES APRÈS EXÉCUTION
+-- =============================================================================
+
+-- Droits sur les schémas :
+-- SELECT
+--     nspname,
+--     has_schema_privilege('ban_app', nspname, 'USAGE') AS has_usage
+-- FROM pg_namespace
+-- WHERE nspname IN ('meta', 'silver');
+
+-- Droits sur les tables :
+-- SELECT
+--     table_schema,
+--     table_name,
+--     has_table_privilege('ban_app',
+--         format('%I.%I', table_schema, table_name), 'SELECT') AS can_select,
+--     has_table_privilege('ban_app',
+--         format('%I.%I', table_schema, table_name), 'INSERT') AS can_insert,
+--     has_table_privilege('ban_app',
+--         format('%I.%I', table_schema, table_name), 'UPDATE') AS can_update,
+--     has_table_privilege('ban_app',
+--         format('%I.%I', table_schema, table_name), 'DELETE') AS can_delete,
+--     has_table_privilege('ban_app',
+--         format('%I.%I', table_schema, table_name), 'TRUNCATE') AS can_truncate
+-- FROM information_schema.tables
+-- WHERE table_schema = 'silver'
+--   AND table_type = 'BASE TABLE'
+-- ORDER BY table_name;
+
+-- Droits sur les séquences :
+-- SELECT
+--     schemaname,
+--     sequencename,
+--     has_sequence_privilege(
+--         'ban_app',
+--         format('%I.%I', schemaname, sequencename),
+--         'USAGE'
+--     ) AS can_use
+-- FROM pg_sequences
+-- WHERE schemaname = 'silver'
+-- ORDER BY sequencename;

@@ -1,0 +1,33 @@
+source:
+  name: cadastre_etalab
+  base_url: "https://cadastre.data.gouv.fr/data/etalab-cadastre"
+  format: geojson
+  compression: gzip
+  encoding: utf-8
+
+dataset:
+  vintage: latest
+
+scope:
+  type: department
+  codes:
+    - "34"
+
+acquisition:
+  layers:
+    - parcelles
+    - communes
+    - sections
+    - prefixes_sections
+    - feuilles
+    - batiments
+    - lieux_dits
+    - subdivisions_fiscales
+
+  timeout_seconds: 300
+  retries: 3
+  chunk_size: 1048576
+
+storage:
+  bronze_dir: "data/bronze/cadastre"
+

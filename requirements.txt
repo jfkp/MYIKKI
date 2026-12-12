@@ -1,0 +1,21 @@
+requests>=2.32
+PyYAML>=6.0
+python-dotenv
+psycopg[binary]
+ijson>=3.2
+pyogrio>=0.9
+# Notebooks
+jupyterlab
+ipykernel
+
+# Exploration et analyse
+pandas
+matplotlib
+
+# Géospatial
+shapely
+pyproj
+# lib pour zip
+py7zr>=0.22.0
+# pdf
+pymupdf

@@ -1,0 +1,108 @@
+source:
+  name: ign_bdtopo
+  organization: IGN
+  product: BD TOPO
+  version: '3.5'
+  base_url: https://data.geopf.fr/telechargement/download/BDTOPO
+  format: gpkg
+  compression: 7z
+  encoding: utf-8
+  crs: EPSG:2154
+dataset:
+  vintage: '2026-09-15'
+  edition: '2026-09-15'
+  product_directory: BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D034_2026-09-15
+  archive_filename: BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D034_2026-09-15.7z
+  archive_url: https://data.geopf.fr/telechargement/download/BDTOPO/BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D034_2026-09-15/BDTOPO_3-5_TOUSTHEMES_GPKG_LAMB93_D034_2026-09-15.7z
+  container_format: gpkg
+  gpkg_filename: BDT_3-5_GPKG_LAMB93_D034-ED2026-09-15.gpkg
+scope:
+  type: department
+  codes:
+  - '34'
+  country_code: FR
+acquisition:
+  mode: archive_download_and_extract
+  timeout_seconds: 300
+  retries: 3
+  chunk_size: 1048576
+  skip_existing_archive: true
+  extract_archive: true
+  validate_archive: true
+  validate_geopackage: true
+  layers:
+  - adresse_ban
+  - aerodrome
+  - arrondissement
+  - bassin_versant_topographique
+  - batiment
+  - batiment_rnb_lien_bdtopo
+  - canalisation
+  - canton
+  - cimetiere
+  - collectivite_territoriale
+  - commune
+  - commune_associee_ou_deleguee
+  - construction_lineaire
+  - construction_ponctuelle
+  - construction_surfacique
+  - cours_d_eau
+  - departement
+  - detail_hydrographique
+  - detail_orographique
+  - epci
+  - equipement_de_transport
+  - erp
+  - foret_publique
+  - haie
+  - itineraire_autre
+  - lien_adresse_vers_bdtopo
+  - lieu_dit_non_habite
+  - ligne_electrique
+  - ligne_orographique
+  - limite_terre_mer
+  - noeud_hydrographique
+  - non_communication
+  - parc_ou_reserve
+  - piste_d_aerodrome
+  - plan_d_eau
+  - point_de_repere
+  - point_du_reseau
+  - poste_de_transformation
+  - pylone
+  - region
+  - reservoir
+  - route_numerotee_ou_nommee
+  - section_de_points_de_repere
+  - surface_hydrographique
+  - terrain_de_sport
+  - toponymie
+  - transport_par_cable
+  - troncon_de_route
+  - troncon_de_voie_ferree
+  - troncon_hydrographique
+  - voie_ferree_nommee
+  - voie_nommee
+  - zone_d_activite_ou_d_interet
+  - zone_d_estran
+  - zone_d_habitation
+  - zone_de_vegetation
+  integrity:
+    calculate_sha256: true
+    record_file_size: true
+    write_manifest: true
+    manifest_filename: bdtopo_{department}_{vintage}.manifest.json
+storage:
+  raw_dir: data/raw/bdtopo/files
+  bronze_dir: data/bronze/bdtopo
+  archive_subdir: archives
+  extracted_subdir: extracted
+metadata:
+  source_name: ign_bdtopo
+  resource_name: BDTOPO_3-5_TOUSTHEMES_GPKG
+  country_code: FR
+  scope_type: department
+  scope_code: '34'
+  vintage: '2026-09-15'
+  file_format: gpkg
+  compression: 7z

@@ -1,0 +1,583 @@
+# ============================================================================
+# INGESTION BAN
+# Configuration PostgreSQL, mapping Silver, modèle Gold et publication
+# snapshot. Le schéma CSV source est défini uniquement dans acquisition.yaml.
+# ============================================================================
+
+storage:
+  type: "postgresql"
+  database: "ban_geolocalisation"
+
+  metadata:
+    schema: "meta"
+    ingestion_execution_table: "ingestion_execution"
+
+  # ======================================================
+  # SILVER
+  # ======================================================
+
+  silver:
+    schema: "silver"
+    table: "ban_adresse"
+    batch_size: 1000
+
+    columns:
+      # Colonnes techniques
+      silver_id:
+        type: BIGINT
+        generation: identity
+        primary_key: true
+
+      execution_id:
+        type: UUID
+        nullable: false
+        source: execution_id
+        foreign_key:
+          schema: meta
+          table: ingestion_execution
+          column: execution_id
+
+      source_row_number:
+        type: BIGINT
+        nullable: false
+        source: source_row_number
+
+      # Colonnes issues du schéma CSV défini dans acquisition.yaml
+      id:
+        type: VARCHAR(100)
+        source: id
+
+      id_fantoir:
+        type: VARCHAR(50)
+        source: id_fantoir
+
+      numero:
+        type: VARCHAR(20)
+        source: numero
+
+      rep:
+        type: VARCHAR(20)
+        source: rep
+
+      nom_voie:
+        type: VARCHAR(255)
+        source: nom_voie
+
+      code_postal:
+        type: VARCHAR(10)
+        source: code_postal
+
+      code_insee:
+        type: VARCHAR(10)
+        source: code_insee
+
+      nom_commune:
+        type: VARCHAR(255)
+        source: nom_commune
+
+      code_insee_ancienne_commune:
+        type: VARCHAR(10)
+        source: code_insee_ancienne_commune
+
+      nom_ancienne_commune:
+        type: VARCHAR(255)
+        source: nom_ancienne_commune
+
+      x:
+        type: NUMERIC(12,3)
+        source: x
+
+      y:
+        type: NUMERIC(12,3)
+        source: y
+
+      lon:
+        type: NUMERIC(11,8)
+        source: lon
+
+      lat:
+        type: NUMERIC(11,8)
+        source: lat
+
+      type_position:
+        type: VARCHAR(50)
+        source: type_position
+
+      alias:
+        type: VARCHAR(255)
+        source: alias
+
+      nom_ld:
+        type: TEXT
+        source: nom_ld
+
+      libelle_acheminement:
+        type: VARCHAR(255)
+        source: libelle_acheminement
+
+      nom_afnor:
+        type: VARCHAR(255)
+        source: nom_afnor
+
+      source_position:
+        type: VARCHAR(50)
+        source: source_position
+
+      source_nom_voie:
+        type: VARCHAR(50)
+        source: source_nom_voie
+
+      certification_commune:
+        type: SMALLINT
+        source: certification_commune
+
+      cad_parcelles:
+        type: TEXT
+        source: cad_parcelles
+
+      id_ban_adresse:
+        type: VARCHAR(36)
+        source: id_ban_adresse
+
+      id_ban_toponyme:
+        type: VARCHAR(36)
+        source: id_ban_toponyme
+
+      id_ban_commune:
+        type: VARCHAR(36)
+        source: id_ban_commune
+
+      # Métadonnées de chargement
+      loaded_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+
+    constraints:
+      unique:
+        - [execution_id, source_row_number]
+
+      checks:
+        - name: ck_ban_adresse_source_row_number
+          expression: "source_row_number > 0"
+
+        - name: ck_ban_adresse_certification_commune
+          expression: "certification_commune IS NULL OR certification_commune IN (0, 1)"
+
+    indexes:
+      - columns: [execution_id]
+      - columns: [code_insee]
+      - columns: [id_ban_adresse]
+      - columns: [id_ban_toponyme]
+      - columns: [id_ban_commune]
+      - columns: [id_fantoir]
+
+  # ======================================================
+  # GOLD
+  # ======================================================
+
+  gold:
+    schema: "gold"
+
+    tables:
+      # --------------------------------------------------
+      # COMMUNE
+      # --------------------------------------------------
+      commune:
+        columns:
+          commune_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+
+          snapshot_id:
+            type: UUID
+            nullable: false
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+              on_delete: CASCADE
+
+          code_insee:
+            type: VARCHAR(10)
+            nullable: false
+            source: code_insee
+
+          id_ban_commune:
+            type: VARCHAR(36)
+            nullable: true
+            source: id_ban_commune
+
+          nom_commune:
+            type: VARCHAR(255)
+            source: nom_commune
+
+        constraints:
+          unique:
+            - [snapshot_id, code_insee]
+            - [snapshot_id, commune_id]
+            - [snapshot_id, id_ban_commune]
+
+        indexes: []
+
+      # --------------------------------------------------
+      # TOPONYME
+      # --------------------------------------------------
+      toponyme:
+        columns:
+          toponyme_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+
+          snapshot_id:
+            type: UUID
+            nullable: false
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+              on_delete: CASCADE
+
+          id_ban_toponyme:
+            type: VARCHAR(36)
+            nullable: false
+            source: id_ban_toponyme
+
+          id_fantoir:
+            type: VARCHAR(50)
+            source: id_fantoir
+
+          nom_voie:
+            type: VARCHAR(255)
+            source: nom_voie
+
+          commune_id:
+            type: BIGINT
+            nullable: true
+            references_source: code_insee
+
+        constraints:
+          unique:
+            - [snapshot_id, id_ban_toponyme]
+            - [snapshot_id, toponyme_id]
+          foreign_keys:
+            - columns: [snapshot_id, commune_id]
+              references:
+                schema: gold
+                table: commune
+                columns: [snapshot_id, commune_id]
+              on_delete: RESTRICT
+
+        indexes:
+          - columns: [commune_id]
+          - columns: [id_fantoir]
+
+      # --------------------------------------------------
+      # ADRESSE
+      # --------------------------------------------------
+      adresse:
+        columns:
+          adresse_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+
+          snapshot_id:
+            type: UUID
+            nullable: false
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+              on_delete: CASCADE
+
+          id_ban_adresse:
+            type: VARCHAR(36)
+            nullable: true
+            source: id_ban_adresse
+
+          source_execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+              on_delete: RESTRICT
+
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+
+          commune_id:
+            type: BIGINT
+            nullable: true
+            references_source: code_insee
+
+          toponyme_id:
+            type: BIGINT
+            nullable: true
+            references_source: id_ban_toponyme
+
+          numero:
+            type: VARCHAR(20)
+            source: numero
+
+          rep:
+            type: VARCHAR(20)
+            source: rep
+
+          nom_voie:
+            type: VARCHAR(255)
+            source: nom_voie
+
+          code_postal:
+            type: VARCHAR(10)
+            source: code_postal
+
+          code_insee_ancienne_commune:
+            type: VARCHAR(10)
+            source: code_insee_ancienne_commune
+
+          nom_ancienne_commune:
+            type: VARCHAR(255)
+            source: nom_ancienne_commune
+
+          alias:
+            type: VARCHAR(255)
+            source: alias
+
+          nom_ld:
+            type: TEXT
+            source: nom_ld
+
+          libelle_acheminement:
+            type: VARCHAR(255)
+            source: libelle_acheminement
+
+          nom_afnor:
+            type: VARCHAR(255)
+            source: nom_afnor
+
+          id_fantoir:
+            type: VARCHAR(50)
+            source: id_fantoir
+
+          lon:
+            type: NUMERIC(11,8)
+            source: lon
+
+          lat:
+            type: NUMERIC(11,8)
+            source: lat
+
+          x:
+            type: NUMERIC(12,3)
+            source: x
+
+          y:
+            type: NUMERIC(12,3)
+            source: y
+
+          type_position:
+            type: VARCHAR(50)
+            source: type_position
+
+          source_position:
+            type: VARCHAR(50)
+            source: source_position
+
+          source_nom_voie:
+            type: VARCHAR(50)
+            source: source_nom_voie
+
+          certification_commune:
+            type: SMALLINT
+            source: certification_commune
+
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+
+          updated_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+
+        constraints:
+          unique:
+            - [snapshot_id, source_execution_id, source_row_number]
+            - [snapshot_id, adresse_id]
+            - [snapshot_id, id_ban_adresse]
+
+          foreign_keys:
+            - columns: [snapshot_id, commune_id]
+              references:
+                schema: gold
+                table: commune
+                columns: [snapshot_id, commune_id]
+              on_delete: RESTRICT
+            - columns: [snapshot_id, toponyme_id]
+              references:
+                schema: gold
+                table: toponyme
+                columns: [snapshot_id, toponyme_id]
+              on_delete: RESTRICT
+
+          checks:
+            - name: ck_adresse_source_row_number
+              expression: "source_row_number > 0"
+
+            - name: ck_adresse_certification_commune
+              expression: "certification_commune IS NULL OR certification_commune IN (0, 1)"
+
+        indexes:
+          - columns: [commune_id]
+          - columns: [toponyme_id]
+          - columns: [code_postal]
+          - columns: [id_fantoir]
+          - columns: [source_execution_id]
+          - columns: [code_insee_ancienne_commune]
+
+      # --------------------------------------------------
+      # PARCELLE
+      # --------------------------------------------------
+      parcelle:
+        columns:
+          parcelle_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+
+          snapshot_id:
+            type: UUID
+            nullable: false
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+              on_delete: CASCADE
+
+          reference_cadastrale:
+            type: VARCHAR(30)
+            nullable: false
+
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+
+          updated_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+
+        constraints:
+          unique:
+            - [snapshot_id, reference_cadastrale]
+            - [snapshot_id, parcelle_id]
+
+        indexes: []
+
+      # --------------------------------------------------
+      # ADRESSE_PARCELLE
+      # --------------------------------------------------
+      adresse_parcelle:
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            primary_key: true
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+              on_delete: CASCADE
+
+          adresse_id:
+            type: BIGINT
+            nullable: false
+            primary_key: true
+
+          parcelle_id:
+            type: BIGINT
+            nullable: false
+            primary_key: true
+
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+
+        constraints:
+          foreign_keys:
+            - columns: [snapshot_id, adresse_id]
+              references:
+                schema: gold
+                table: adresse
+                columns: [snapshot_id, adresse_id]
+              on_delete: CASCADE
+            - columns: [snapshot_id, parcelle_id]
+              references:
+                schema: gold
+                table: parcelle
+                columns: [snapshot_id, parcelle_id]
+              on_delete: CASCADE
+
+        indexes:
+          - columns: [parcelle_id]
+
+# ======================================================
+# CHARGEMENT GOLD
+# ======================================================
+
+loading:
+  strategy: full_snapshot
+  transaction: true
+
+  snapshot:
+    enabled: true
+    metadata_table: meta.gold_snapshot
+    control_table: meta.gold_snapshot_control
+    initial_status: BUILDING
+    published_status: ACTIVE
+    retain_active_snapshot: true
+    publication_mode: atomic_pointer_switch
+
+  steps:
+    - name: create_snapshot
+      operation: create_snapshot
+      status: BUILDING
+
+    - name: load_commune
+      operation: insert_select
+      target: gold.commune
+
+    - name: load_toponyme
+      operation: insert_select
+      target: gold.toponyme
+
+    - name: load_adresse
+      operation: insert_select
+      target: gold.adresse
+
+    - name: load_parcelle
+      operation: insert_select
+      target: gold.parcelle
+
+    - name: load_adresse_parcelle
+      operation: insert_select
+      target: gold.adresse_parcelle
+
+    - name: validate_snapshot
+      operation: validate_snapshot
+
+    - name: publish_snapshot
+      operation: publish_snapshot
+      status: ACTIVE
+      atomic: true
