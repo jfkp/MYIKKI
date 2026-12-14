@@ -424,3 +424,88 @@ def _append_object(model: DDLModel, ctx: DomainContext, section: str, logical_na
         model.objects.append(obj)
     except (NormalizationError, TypeError, ValueError) as exc:
         model.errors.append(f"{schema}.{name}: {exc}")
+
+
+def normalize_metadata_core(contract: dict[str, Any], source_path: str | None = None) -> DDLModel:
+    """Projette un contrat technique metadata-core autonome vers DDLModel."""
+    from .models import DDLModel, PhysicalObject
+    from .normalizer import _columns, _constraints, _indexes  # helpers déjà définis ici
+
+    document = contract.get("document", contract)
+    target = document.get("target") or {}
+    database_cfg = target.get("database") or {}
+    database_name = str(database_cfg.get("name") or "")
+    storage_type = str(database_cfg.get("type") or "")
+    schema = str(document.get("schema") or "meta")
+    model = DDLModel(
+        contract_kind="metadata_core",
+        database=database_name,
+        storage_type=storage_type,
+        source_paths=[source_path or contract.get("path")],
+    )
+    if storage_type.lower() != "postgresql":
+        model.errors.append(f"Type de stockage non pris en charge: {storage_type}")
+    if not database_name:
+        model.errors.append("metadata-core: target.database.name absent")
+    if schema != "meta":
+        model.errors.append(f"metadata-core: le schéma attendu est 'meta', reçu {schema!r}")
+
+    for logical_name, raw in (document.get("objects") or {}).items():
+        if not isinstance(raw, dict):
+            model.errors.append(f"meta.{logical_name}: définition objet invalide")
+            continue
+        name = str(raw.get("table") or logical_name)
+        try:
+            cols = _columns(raw)
+            constraints = _constraints(raw)
+            indexes = _indexes(raw)
+            if not cols:
+                raise NormalizationError("aucune colonne déclarée")
+            obj = PhysicalObject(
+                schema=schema,
+                name=name,
+                logical_name=str(logical_name),
+                object_type="table",
+                domain_name="metadata_core",
+                dataset_id=str((document.get("contract") or {}).get("name") or "metadata-core"),
+                ownership="shared",
+                lifecycle="managed",
+                columns=cols,
+                constraints=constraints,
+                indexes=indexes,
+                description=raw.get("description"),
+                enabled=bool(raw.get("enabled", True)),
+                generate_ddl=bool(raw.get("generate_ddl", True)),
+                source_section="metadata",
+                source_definition=deepcopy(raw),
+            )
+            model.objects.append(obj)
+        except (NormalizationError, TypeError, ValueError) as exc:
+            model.errors.append(f"meta.{name}: {exc}")
+
+    # Politique de sécurité alignée sur les contrats domaine V2.
+    dml = ["SELECT", "INSERT", "UPDATE", "DELETE"]
+    seq = ["USAGE", "SELECT"]
+    schema_privileges = {
+        item: {
+            "schema": ["USAGE"], "tables": list(dml), "sequences": list(seq),
+            "default_tables": list(dml), "default_sequences": list(seq),
+        }
+        for item in ("gold", "meta", "silver")
+    }
+    model.security = Security(
+        execution_user="ban_owner",
+        object_owner="ban_owner",
+        profiles=[SecurityProfile(
+            name="application", role="ban_app", enabled=True,
+            privileges={"schemas": schema_privileges},
+        )],
+        default_privileges={
+            "owner": "ban_owner", "role": "ban_app",
+            "tables": list(dml), "sequences": list(seq),
+            "activation": "commented_until_owner_role_exists",
+        },
+    )
+    if not model.objects:
+        model.errors.append("metadata-core: aucun objet physique normalisé")
+    return model

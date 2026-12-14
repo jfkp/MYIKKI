@@ -1,0 +1,3 @@
+-- SÃ©quences explicites
+-- GÃ©nÃ©rÃ© automatiquement. Revue requise avant exÃ©cution.
+-- Base cible : ban_geolocalisation

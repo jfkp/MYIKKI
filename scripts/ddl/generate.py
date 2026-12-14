@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .merger import merge_files
+from .merger import merge_files_with_metadata
 from .validator import validation_report
 from .dependency_resolver import resolve_dependencies
 from .database_generator import generate_sql_files
@@ -16,9 +16,10 @@ def main(argv=None):
         description="Génère les scripts DDL PostgreSQL depuis des paires dataset.yaml / ingestion.yaml V2."
     )
     parser.add_argument(
-        "--config", action="append", required=True,
+        "--config", action="append", default=[],
         help="Paire de chemins dataset.yaml,ingestion.yaml ; option répétable.",
     )
+    parser.add_argument("--metadata-core", help="Contrat autonome config/metadata-core.yaml.")
     parser.add_argument("--output", required=True, help="Répertoire de sortie SQL.")
     parser.add_argument("--owner", default="ban_owner")
     parser.add_argument("--app-role", default="ban_app")
@@ -37,7 +38,10 @@ def main(argv=None):
             )
         pairs.append((parts[0].strip(), parts[1].strip()))
 
-    model = merge_files(pairs)
+    if not pairs and not args.metadata_core:
+        raise SystemExit("Fournir au moins --metadata-core ou une paire --config.")
+
+    model = merge_files_with_metadata(pairs, args.metadata_core)
     report = validation_report(model)
     if model.errors or not report.get("valid", False):
         raise SystemExit(

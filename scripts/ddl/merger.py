@@ -115,7 +115,8 @@ def merge_models(models: Iterable[DDLModel]) -> DDLModel:
         result.errors.append("Aucun modèle fourni pour la fusion.")
         return result
 
-    result = DDLModel(database=models[0].database, storage_type=models[0].storage_type)
+    result = DDLModel(database=models[0].database, storage_type=models[0].storage_type,
+                      contract_kind="metadata_core" if all(getattr(m, "contract_kind", "domain") == "metadata_core" for m in models) else "domain")
 
     databases = {m.database for m in models}
     storage_types = {str(m.storage_type).lower() for m in models}
@@ -215,7 +216,7 @@ def merge_models(models: Iterable[DDLModel]) -> DDLModel:
             } if current.provenance != item.provenance else current.provenance
             if current.reason != item.reason and item.reason:
                 current.reason = "; ".join(sorted(set(filter(None, [current.reason, item.reason]))))
-    result.external_objects = [external[k] for k in sorted(external)]
+    # Une dépendance déclarée externe par un domaine devient interne si le\n    # contrat metadata-core fournit désormais la table physique.\n    physical_keys = {(obj.schema, obj.name) for obj in result.objects}\n    result.external_objects = [external[k] for k in sorted(external)\n                               if (k[0], k[1]) not in physical_keys]
 
     # Toute FK dont la cible n'est ni un objet fusionné ni une dépendance déjà
     # déclarée devient une dépendance externe à vérifier par le validateur.
@@ -247,3 +248,21 @@ def merge_files(contract_pairs: Iterable[tuple[str, str]]) -> DDLModel:
     from .normalizer import normalize_bundle
     return merge_models(normalize_bundle(load_bundle(dataset, ingestion))
                         for dataset, ingestion in contract_pairs)
+
+
+def merge_files_with_metadata(
+    contract_pairs: Iterable[tuple[str, str]],
+    metadata_core_path: str | None = None,
+) -> DDLModel:
+    """Fusionne les domaines et, si fourni, le contrat metadata-core."""
+    from .contracts.loader import load_bundle, load_metadata_core
+    from .normalizer import normalize_bundle, normalize_metadata_core
+
+    models = [
+        normalize_bundle(load_bundle(dataset_path, ingestion_path))
+        for dataset_path, ingestion_path in contract_pairs
+    ]
+    if metadata_core_path:
+        loaded = load_metadata_core(metadata_core_path)
+        models.insert(0, normalize_metadata_core(loaded, metadata_core_path))
+    return merge_models(models)

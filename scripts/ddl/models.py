@@ -161,6 +161,7 @@ class DDLModel:
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     policies: dict[str, Any] = field(default_factory=dict)
+    contract_kind: str = "domain"
 
     def object_index(self) -> dict[tuple[str, str], PhysicalObject]:
         return {(obj.schema, obj.name): obj for obj in self.objects}

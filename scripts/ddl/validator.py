@@ -131,8 +131,11 @@ def validate_model(model: DDLModel) -> DDLModel:
             f"{model.storage_type!r}."
         )
 
-    if not model.domains:
+    metadata_core = getattr(model, "contract_kind", "domain") == "metadata_core"
+    if not model.domains and not metadata_core:
         errors.append("Aucun contexte de domaine déclaré.")
+    if metadata_core and model.domains:
+        errors.append("Un modèle metadata-core ne doit pas déclarer de contexte de domaine métier.")
 
     domain_names = [d.domain_name for d in model.domains]
 
@@ -235,7 +238,7 @@ def validate_model(model: DDLModel) -> DDLModel:
                 f"{label}: generate_ddl=True alors que enabled=False."
             )
 
-        if obj.domain_name not in domain_names:
+        if obj.domain_name not in domain_names and not metadata_core:
             errors.append(
                 f"{label}: domaine inconnu {obj.domain_name!r}."
             )

@@ -121,6 +121,10 @@ def _column_sql(column) -> str:
         if isinstance(generation, str):
             mode = generation.upper().replace("_", " ").strip()
 
+            # Compatibilite avec les contrats historiques : generation: identity
+            # et generation: IDENTITY sont interpretes comme BY DEFAULT.
+            # Ce mode accepte les valeurs explicites tout en laissant PostgreSQL
+            # generer la valeur lorsque la colonne est omise.
             if mode == "IDENTITY":
                 mode = "BY DEFAULT"
 
@@ -247,15 +251,32 @@ def _constraint_name(obj: PhysicalObject, constraint: Constraint) -> str:
     return _short_sql_identifier(raw)
 
 
-def _drop_constraint_sql(
+def _add_constraint_if_missing_sql(
     obj: PhysicalObject,
     constraint: Constraint,
+    statement: str,
 ) -> str:
+    """Ajoute une contrainte uniquement si son nom n'existe pas déjà.
+
+    Ne supprime jamais une contrainte existante : elle peut être référencée
+    par des FK de tables situées hors du périmètre de génération.
+    """
     name = _constraint_name(obj, constraint)
-    return (
-        f"ALTER TABLE {qname(obj.schema, obj.name)} "
-        f"DROP CONSTRAINT IF EXISTS {qi(name)};"
-    )
+    relation = f"{obj.schema}.{obj.name}"
+    return "\n".join([
+        "DO $ddl$",
+        "BEGIN",
+        "    IF NOT EXISTS (",
+        "        SELECT 1",
+        "        FROM pg_catalog.pg_constraint",
+        f"        WHERE conname = {sql_literal(name)}",
+        f"          AND conrelid = pg_catalog.to_regclass({sql_literal(relation)})",
+        "    ) THEN",
+        f"        {statement[:-1]};",
+        "    END IF;",
+        "END;",
+        "$ddl$;"
+    ])
 
 
 def _constraint_sql(
@@ -435,7 +456,7 @@ def _index_sql(
     sql = (
         "CREATE "
         + ("UNIQUE " if index.unique else "")
-        + f"INDEX {qname(obj.schema, name)} "
+        + f"INDEX IF NOT EXISTS {qi(name)} "
         + f"ON {qname(obj.schema, obj.name)} "
         + f"USING {method} ({', '.join(columns)})"
     )
@@ -641,13 +662,13 @@ def generate_sql_files(
 
     # 04 - PK / UNIQUE / CHECK
     constraint_lines = header(
-        "Contraintes PRIMARY KEY / UNIQUE / CHECK — remplacement idempotent"
+        "Contraintes PRIMARY KEY / UNIQUE / CHECK — ajout non destructif"
     )
     constraint_lines.append("BEGIN;")
 
     # 05 et 06 - FK internes / externes
     internal_fk_lines = header(
-        "Clés étrangères internes — remplacement idempotent"
+        "Clés étrangères internes — ajout non destructif"
     )
     internal_fk_lines.append("BEGIN;")
 
@@ -677,8 +698,9 @@ def generate_sql_files(
                 statement = _foreign_key_sql(obj, constraint)
 
                 if target_key in object_keys:
-                    internal_fk_lines.append(_drop_constraint_sql(obj, constraint))
-                    internal_fk_lines.append(statement)
+                    internal_fk_lines.append(
+                        _add_constraint_if_missing_sql(obj, constraint, statement)
+                    )
                     internal_fk_count += 1
 
                 else:
@@ -693,8 +715,9 @@ def generate_sql_files(
                     )
 
                     if include_external_fks:
-                        external_fk_lines.append(_drop_constraint_sql(obj, constraint))
-                        external_fk_lines.append(statement)
+                        external_fk_lines.append(
+                            _add_constraint_if_missing_sql(obj, constraint, statement)
+                        )
                     else:
                         external_fk_lines.append(
                             "-- Ã€ VALIDER : " + statement
@@ -703,8 +726,10 @@ def generate_sql_files(
                     external_fk_lines.append("")
 
             else:
-                constraint_lines.append(_drop_constraint_sql(obj, constraint))
-                constraint_lines.append(_constraint_sql(obj, constraint))
+                statement = _constraint_sql(obj, constraint)
+                constraint_lines.append(
+                    _add_constraint_if_missing_sql(obj, constraint, statement)
+                )
 
     constraint_lines.append("COMMIT;")
     internal_fk_lines.append("COMMIT;")
@@ -715,25 +740,11 @@ def generate_sql_files(
     save("06_foreign_keys_external_review.sql", external_fk_lines)
 
     # 07 - Index
-    index_lines = header("Index — remplacement idempotent")
+    index_lines = header("Index — création non destructive")
     index_lines.append("BEGIN;")
 
     for obj in objects:
         for ordinal, index in enumerate(obj.indexes, start=1):
-            if index.name:
-                index_name = _short_sql_identifier(str(index.name))
-            else:
-                definition = (
-                    f"{obj.schema}.{obj.name}|{','.join(index.columns or [])}|"
-                    f"{index.method or 'btree'}|{bool(index.unique)}|{index.where or ''}"
-                )
-                digest = hashlib.sha1(definition.encode("utf-8")).hexdigest()[:8]
-                index_name = _short_sql_identifier(
-                    f"ix_{obj.name}_{'_'.join(index.columns or [])}_{digest}"
-                )
-            index_lines.append(
-                f"DROP INDEX IF EXISTS {qname(obj.schema, index_name)};"
-            )
             index_lines.append(_index_sql(obj, index, ordinal))
 
     index_lines.append("COMMIT;")
@@ -829,9 +840,10 @@ def generate_sql_files(
             "schemas": "CREATE SCHEMA IF NOT EXISTS",
             "sequences": "CREATE SEQUENCE IF NOT EXISTS",
             "tables": "CREATE TABLE IF NOT EXISTS (does not reconcile existing columns)",
-            "constraints": "DROP CONSTRAINT IF EXISTS then ADD, in transaction",
-            "indexes": "DROP INDEX IF EXISTS then CREATE, in transaction",
-            "foreign_keys": "DROP CONSTRAINT IF EXISTS then ADD, in transaction",
+            "constraints": "DO block: ADD only when constraint name is absent; existing constraints are preserved",
+            "indexes": "CREATE INDEX IF NOT EXISTS; existing indexes are preserved",
+            "foreign_keys": "DO block: ADD only when constraint name is absent; existing foreign keys are preserved",
+            "existing_definition_reconciliation": "not performed; CREATE TABLE IF NOT EXISTS does not alter existing columns, and existing constraints/indexes are not replaced",
         },
         "status": "GENERATED_NOT_EXECUTED",
     }

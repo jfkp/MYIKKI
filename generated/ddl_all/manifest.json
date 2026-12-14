@@ -1,0 +1,43 @@
+{
+  "database": "ban_geolocalisation",
+  "storage_type": "postgresql",
+  "owner": "ban_owner",
+  "application_role": "ban_app",
+  "objects_total": 137,
+  "generated_objects_total": 137,
+  "excluded_objects_total": 0,
+  "table_count": 137,
+  "column_count": 2888,
+  "constraint_count": 445,
+  "index_count": 452,
+  "explicit_sequence_count": 0,
+  "internal_fk_count": 138,
+  "external_fk_count": 0,
+  "external_fks_included": false,
+  "schemas": [
+    "gold",
+    "meta",
+    "silver"
+  ],
+  "files": {
+    "01_schemas.sql": 10,
+    "02_sequences.sql": 3,
+    "03_tables.sql": 3439,
+    "04_constraints.sql": 620,
+    "05_foreign_keys_internal.sql": 282,
+    "06_foreign_keys_external_review.sql": 3,
+    "07_indexes.sql": 910,
+    "08_comments.sql": 2804,
+    "09_security.sql": 30
+  },
+  "execution_performed": false,
+  "idempotent_strategy": {
+    "schemas": "CREATE SCHEMA IF NOT EXISTS",
+    "sequences": "CREATE SEQUENCE IF NOT EXISTS",
+    "tables": "CREATE TABLE IF NOT EXISTS (does not reconcile existing columns)",
+    "constraints": "DROP CONSTRAINT IF EXISTS then ADD, in transaction",
+    "indexes": "DROP INDEX IF EXISTS then CREATE, in transaction",
+    "foreign_keys": "DROP CONSTRAINT IF EXISTS then ADD, in transaction"
+  },
+  "status": "GENERATED_NOT_EXECUTED"
+}

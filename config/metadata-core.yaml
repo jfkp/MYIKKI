@@ -1,0 +1,653 @@
+contract:
+  name: metadata-core
+  kind: metadata_core
+  version: '2.0'
+target:
+  database:
+    type: postgresql
+    name: ban_geolocalisation
+schema: meta
+objects:
+  acquisition:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      acquisition_id:
+        type: UUID
+        nullable: false
+      source_name:
+        type: VARCHAR(100)
+        nullable: false
+      vintage:
+        type: VARCHAR(100)
+        nullable: true
+      scope_type:
+        type: VARCHAR(30)
+        nullable: false
+      scope_codes:
+        type: JSONB
+        nullable: false
+      acquisition_status:
+        type: VARCHAR(20)
+        nullable: false
+      started_at:
+        type: TIMESTAMPTZ
+        nullable: false
+      completed_at:
+        type: TIMESTAMPTZ
+        nullable: true
+      manifest_path:
+        type: TEXT
+        nullable: true
+      error_message:
+        type: TEXT
+        nullable: true
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: now()
+    constraints:
+      primary_key:
+      - - acquisition_id
+      unique: []
+      foreign_keys: []
+      checks:
+      - name: ck_acquisition_status
+        expression: acquisition_status IN ('RUNNING', 'SUCCESS', 'PARTIAL', 'FAILED')
+    indexes:
+    - name: idx_acquisition_source_started
+      columns:
+      - source_name
+      - started_at
+      order:
+        started_at: DESC
+    description: Journal technique des acquisitions de ressources sources.
+  acquisition_dataset:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      acquisition_dataset_id:
+        type: BIGINT
+        nullable: false
+        generation: ALWAYS
+      acquisition_id:
+        type: UUID
+        nullable: false
+      dataset_version_id:
+        type: BIGINT
+        nullable: true
+      resource_name:
+        type: VARCHAR(100)
+        nullable: false
+      country_code:
+        type: CHAR(2)
+        nullable: false
+      scope_type:
+        type: VARCHAR(30)
+        nullable: false
+      scope_code:
+        type: VARCHAR(100)
+        nullable: false
+      acquisition_status:
+        type: VARCHAR(20)
+        nullable: false
+      source_url:
+        type: TEXT
+        nullable: false
+      sha256:
+        type: CHAR(64)
+        nullable: true
+      file_size_bytes:
+        type: BIGINT
+        nullable: true
+      bronze_path:
+        type: TEXT
+        nullable: true
+      attempts:
+        type: INTEGER
+        nullable: false
+        default: '0'
+      acquired_at:
+        type: TIMESTAMPTZ
+        nullable: true
+      error_message:
+        type: TEXT
+        nullable: true
+    constraints:
+      primary_key:
+      - - acquisition_dataset_id
+      unique:
+      - name: uq_acquisition_dataset_scope
+        columns:
+        - acquisition_id
+        - resource_name
+        - country_code
+        - scope_type
+        - scope_code
+      foreign_keys:
+      - name: fk_acquisition_dataset_acquisition
+        columns:
+        - acquisition_id
+        references:
+          schema: meta
+          table: acquisition
+          columns:
+          - acquisition_id
+      - name: fk_acquisition_dataset_content_object
+        columns:
+        - sha256
+        references:
+          schema: meta
+          table: content_object
+          columns:
+          - sha256
+      - name: fk_acquisition_dataset_dataset_version
+        columns:
+        - dataset_version_id
+        references:
+          schema: meta
+          table: dataset_version
+          columns:
+          - dataset_version_id
+      checks:
+      - name: ck_acquisition_dataset_attempts
+        expression: attempts >= 0
+      - name: ck_acquisition_dataset_file_size
+        expression: file_size_bytes IS NULL OR file_size_bytes >= 0
+      - name: ck_acquisition_dataset_status
+        expression: acquisition_status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')
+    indexes:
+    - name: idx_acquisition_dataset_scope
+      columns:
+      - country_code
+      - scope_type
+      - scope_code
+    - name: idx_acquisition_dataset_version
+      columns:
+      - dataset_version_id
+    description: null
+  content_object:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      sha256:
+        type: CHAR(64)
+        nullable: false
+      storage_path:
+        type: TEXT
+        nullable: false
+      file_size_bytes:
+        type: BIGINT
+        nullable: false
+      compression:
+        type: VARCHAR(20)
+        nullable: true
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: now()
+    constraints:
+      primary_key:
+      - - sha256
+      unique:
+      - name: uq_content_object_storage_path
+        columns:
+        - storage_path
+      foreign_keys: []
+      checks:
+      - name: ck_content_object_file_size
+        expression: file_size_bytes >= 0
+      - name: ck_content_object_sha256
+        expression: sha256 ~ '^[0-9a-f]{64}$'
+    indexes: []
+    description: null
+  dataset_version:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      dataset_version_id:
+        type: BIGINT
+        nullable: false
+        generation: ALWAYS
+      source_name:
+        type: VARCHAR(100)
+        nullable: false
+      vintage:
+        type: VARCHAR(100)
+        nullable: false
+      file_format:
+        type: VARCHAR(30)
+        nullable: false
+      compression:
+        type: VARCHAR(20)
+        nullable: true
+      content_hash:
+        type: CHAR(64)
+        nullable: false
+      file_size_bytes:
+        type: BIGINT
+        nullable: false
+      bronze_path:
+        type: TEXT
+        nullable: false
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: now()
+      resource_name:
+        type: VARCHAR(100)
+        nullable: false
+      country_code:
+        type: CHAR(2)
+        nullable: false
+      scope_type:
+        type: VARCHAR(30)
+        nullable: false
+      scope_code:
+        type: VARCHAR(100)
+        nullable: false
+    constraints:
+      primary_key:
+      - - dataset_version_id
+      unique:
+      - name: uq_dataset_logical_version
+        columns:
+        - source_name
+        - resource_name
+        - country_code
+        - scope_type
+        - scope_code
+        - vintage
+        - file_format
+        - content_hash
+      foreign_keys:
+      - name: fk_dataset_version_content_object
+        columns:
+        - content_hash
+        references:
+          schema: meta
+          table: content_object
+          columns:
+          - sha256
+      checks:
+      - name: ck_dataset_version_file_size
+        expression: file_size_bytes >= 0
+    indexes:
+    - name: idx_dataset_version_scope
+      columns:
+      - country_code
+      - scope_type
+      - scope_code
+    description: null
+  ingestion_execution:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      execution_id:
+        type: UUID
+        nullable: false
+      acquisition_dataset_id:
+        type: BIGINT
+        nullable: true
+      source_url:
+        type: TEXT
+        nullable: false
+      source_filename:
+        type: VARCHAR(255)
+        nullable: false
+      source_sha256:
+        type: CHAR(64)
+        nullable: false
+      file_size_bytes:
+        type: BIGINT
+        nullable: false
+      started_at:
+        type: TIMESTAMPTZ
+        nullable: false
+      completed_at:
+        type: TIMESTAMPTZ
+        nullable: true
+      records_read:
+        type: BIGINT
+        nullable: false
+        default: '0'
+      records_loaded:
+        type: BIGINT
+        nullable: false
+        default: '0'
+      status:
+        type: VARCHAR(20)
+        nullable: false
+        default: '''RUNNING'''
+      error_message:
+        type: TEXT
+        nullable: true
+    constraints:
+      primary_key:
+      - - execution_id
+      unique: []
+      foreign_keys:
+      - name: fk_ingestion_execution_acquisition_dataset
+        columns:
+        - acquisition_dataset_id
+        references:
+          schema: meta
+          table: acquisition_dataset
+          columns:
+          - acquisition_dataset_id
+      checks:
+      - name: ck_ingestion_execution_dates
+        expression: completed_at IS NULL OR completed_at >= started_at
+      - name: ck_ingestion_execution_file_size
+        expression: file_size_bytes >= 0
+      - name: ck_ingestion_execution_records_loaded
+        expression: records_loaded >= 0
+      - name: ck_ingestion_execution_records_read
+        expression: records_read >= 0
+      - name: ck_ingestion_execution_status
+        expression: status IN ('RUNNING', 'SUCCESS', 'FAILED')
+    indexes:
+    - name: idx_ingestion_execution_dataset
+      columns:
+      - acquisition_dataset_id
+    - name: idx_ingestion_started_at
+      columns:
+      - started_at
+      order:
+        started_at: DESC
+    - name: idx_ingestion_status
+      columns:
+      - status
+    description: null
+  gold_snapshot:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      snapshot_id:
+        type: UUID
+        nullable: false
+      domain_name:
+        type: VARCHAR(100)
+        nullable: false
+      publication_name:
+        type: VARCHAR(150)
+        nullable: false
+      scope_type:
+        type: VARCHAR(50)
+        nullable: false
+      scope_key:
+        type: VARCHAR(250)
+        nullable: false
+      vintage:
+        type: DATE
+        nullable: true
+      status:
+        type: VARCHAR(20)
+        nullable: false
+      started_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+      completed_at:
+        type: TIMESTAMPTZ
+        nullable: true
+      published_at:
+        type: TIMESTAMPTZ
+        nullable: true
+      error_message:
+        type: TEXT
+        nullable: true
+      definition_version:
+        type: VARCHAR(100)
+        nullable: false
+      definition_hash:
+        type: CHAR(64)
+        nullable: false
+      source_fingerprint:
+        type: CHAR(64)
+        nullable: false
+      definition_config:
+        type: JSONB
+        nullable: false
+    constraints:
+      primary_key:
+      - - snapshot_id
+      unique:
+      - name: uq_gold_snapshot_identity
+        columns:
+        - snapshot_id
+        - domain_name
+        - publication_name
+        - scope_type
+        - scope_key
+      foreign_keys: []
+      checks:
+      - name: ck_gold_snapshot_dates
+        expression: completed_at IS NULL OR completed_at >= started_at
+      - name: ck_gold_snapshot_published_completed
+        expression: published_at IS NULL OR completed_at IS NOT NULL
+      - name: ck_gold_snapshot_identity_nonblank
+        expression: btrim(domain_name) <> '' AND btrim(publication_name) <> '' AND btrim(scope_type) <> '' AND btrim(scope_key)
+          <> ''
+      - name: ck_gold_snapshot_status
+        expression: status IN ('BUILDING', 'READY', 'ACTIVE', 'RETIRED', 'FAILED')
+    indexes:
+    - name: ix_gold_snapshot_publication_started
+      columns:
+      - domain_name
+      - publication_name
+      - scope_type
+      - scope_key
+      - started_at
+      order:
+        started_at: DESC
+    - name: ix_gold_snapshot_status_started
+      columns:
+      - status
+      - started_at
+      order:
+        started_at: DESC
+    - name: ux_gold_snapshot_active_publication
+      columns:
+      - domain_name
+      - publication_name
+      - scope_type
+      - scope_key
+      unique: true
+      where: status = 'ACTIVE'
+    description: null
+  gold_snapshot_control:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      domain_name:
+        type: VARCHAR(100)
+        nullable: false
+      publication_name:
+        type: VARCHAR(150)
+        nullable: false
+      scope_type:
+        type: VARCHAR(50)
+        nullable: false
+      scope_key:
+        type: VARCHAR(250)
+        nullable: false
+      active_snapshot_id:
+        type: UUID
+        nullable: true
+    constraints:
+      primary_key:
+      - - domain_name
+        - publication_name
+        - scope_type
+        - scope_key
+      unique: []
+      foreign_keys:
+      - name: fk_gold_snapshot_control_active
+        columns:
+        - active_snapshot_id
+        - domain_name
+        - publication_name
+        - scope_type
+        - scope_key
+        references:
+          schema: meta
+          table: gold_snapshot
+          columns:
+          - snapshot_id
+          - domain_name
+          - publication_name
+          - scope_type
+          - scope_key
+        on_delete: RESTRICT
+      checks: []
+    indexes: []
+    description: null
+  gold_snapshot_object:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      snapshot_id:
+        type: UUID
+        nullable: false
+      object_name:
+        type: VARCHAR(150)
+        nullable: false
+      records_written:
+        type: BIGINT
+        nullable: false
+        default: '0'
+      records_rejected:
+        type: BIGINT
+        nullable: false
+        default: '0'
+      records_repaired:
+        type: BIGINT
+        nullable: false
+        default: '0'
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+    constraints:
+      primary_key:
+      - - snapshot_id
+        - object_name
+      unique: []
+      foreign_keys:
+      - name: fk_gold_snapshot_object_snapshot
+        columns:
+        - snapshot_id
+        references:
+          schema: meta
+          table: gold_snapshot
+          columns:
+          - snapshot_id
+        on_delete: CASCADE
+      checks:
+      - name: ck_gold_snapshot_object_written
+        expression: records_written >= 0
+      - name: ck_gold_snapshot_object_rejected
+        expression: records_rejected >= 0
+      - name: ck_gold_snapshot_object_repaired
+        expression: records_repaired >= 0
+    indexes: []
+    description: null
+  gold_snapshot_source:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      snapshot_id:
+        type: UUID
+        nullable: false
+      resource_name:
+        type: VARCHAR(150)
+        nullable: false
+      source_name:
+        type: VARCHAR(150)
+        nullable: false
+      execution_id:
+        type: UUID
+        nullable: false
+      dataset_version_id:
+        type: BIGINT
+        nullable: false
+      content_hash:
+        type: CHAR(64)
+        nullable: false
+      records_read:
+        type: BIGINT
+        nullable: false
+      records_loaded:
+        type: BIGINT
+        nullable: false
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+    constraints:
+      primary_key:
+      - - snapshot_id
+        - resource_name
+      unique: []
+      foreign_keys:
+      - name: fk_gold_snapshot_source_snapshot
+        columns:
+        - snapshot_id
+        references:
+          schema: meta
+          table: gold_snapshot
+          columns:
+          - snapshot_id
+        on_delete: CASCADE
+      - name: fk_gold_snapshot_source_execution
+        columns:
+        - execution_id
+        references:
+          schema: meta
+          table: ingestion_execution
+          columns:
+          - execution_id
+        on_delete: RESTRICT
+      - name: fk_gold_snapshot_source_dataset_version
+        columns:
+        - dataset_version_id
+        references:
+          schema: meta
+          table: dataset_version
+          columns:
+          - dataset_version_id
+        on_delete: RESTRICT
+      checks:
+      - name: ck_gold_snapshot_source_records_read
+        expression: records_read >= 0
+      - name: ck_gold_snapshot_source_records_loaded
+        expression: records_loaded >= 0
+      - name: ck_gold_snapshot_source_content_hash
+        expression: content_hash ~ '^[0-9a-f]{64}$'
+    indexes:
+    - name: ix_gold_snapshot_source_dataset_version
+      columns:
+      - dataset_version_id
+    - name: ix_gold_snapshot_source_execution
+      columns:
+      - execution_id
+    description: null

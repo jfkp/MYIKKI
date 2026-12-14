@@ -1,0 +1,3 @@
+-- Clés étrangères externes — revue obligatoire
+-- GÃ©nÃ©rÃ© automatiquement. Revue requise avant exÃ©cution.
+-- Base cible : ban_geolocalisation

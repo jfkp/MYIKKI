@@ -30,3 +30,21 @@ def load_bundle(dataset_path: str | Path, ingestion_path: str | Path) -> Contrac
     if not isinstance(ingestion_doc.get('target'), dict):
         raise ContractLoadError(f"{ing_path}: section target absente")
     return ContractBundle(dataset_doc, ingestion_doc, str(ds_path), str(ing_path))
+
+
+def load_metadata_core(path: str | Path) -> dict[str, Any]:
+    """Charge un contrat metadata-core autonome (sans dataset/ingestion)."""
+    doc = _read(path)
+    contract = doc.get("contract")
+    target = doc.get("target")
+    if not isinstance(contract, dict) or contract.get("kind") != "metadata_core":
+        raise ContractLoadError(
+            f"{path}: contract.kind doit être 'metadata_core'"
+        )
+    if not isinstance(target, dict):
+        raise ContractLoadError(f"{path}: section target absente")
+    if not isinstance(target.get("database"), dict):
+        raise ContractLoadError(f"{path}: target.database absent")
+    if not isinstance(doc.get("objects"), dict) or not doc["objects"]:
+        raise ContractLoadError(f"{path}: objects doit être un mapping non vide")
+    return {"document": doc, "path": str(path)}
