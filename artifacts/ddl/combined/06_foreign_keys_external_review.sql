@@ -1,0 +1,135 @@
+-- Clés étrangères externes — dépendances à vérifier
+-- Généré automatiquement. Revue requise avant exécution.
+
+-- Cible externe meta.ingestion_execution ; référencée par meta.gold_snapshot_source
+-- À VALIDER : ALTER TABLE "meta"."gold_snapshot_source" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id") ON DELETE RESTRICT;
+-- Cible externe meta.dataset_version ; référencée par meta.gold_snapshot_source
+-- À VALIDER : ALTER TABLE "meta"."gold_snapshot_source" ADD FOREIGN KEY ("dataset_version_id") REFERENCES "meta"."dataset_version" ("dataset_version_id") ON DELETE RESTRICT;
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_adresse_ban
+-- À VALIDER : ALTER TABLE "silver"."bdt_adresse_ban" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_aerodrome
+-- À VALIDER : ALTER TABLE "silver"."bdt_aerodrome" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_arrondissement
+-- À VALIDER : ALTER TABLE "silver"."bdt_arrondissement" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_bassin_versant_topographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_bassin_versant_topographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_batiment
+-- À VALIDER : ALTER TABLE "silver"."bdt_batiment" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_batiment_rnb_lien_bdtopo
+-- À VALIDER : ALTER TABLE "silver"."bdt_batiment_rnb_lien_bdtopo" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_canalisation
+-- À VALIDER : ALTER TABLE "silver"."bdt_canalisation" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_canton
+-- À VALIDER : ALTER TABLE "silver"."bdt_canton" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_cimetiere
+-- À VALIDER : ALTER TABLE "silver"."bdt_cimetiere" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_collectivite_territoriale
+-- À VALIDER : ALTER TABLE "silver"."bdt_collectivite_territoriale" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_commune
+-- À VALIDER : ALTER TABLE "silver"."bdt_commune" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_commune_associee_ou_deleguee
+-- À VALIDER : ALTER TABLE "silver"."bdt_commune_associee_ou_deleguee" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_construction_lineaire
+-- À VALIDER : ALTER TABLE "silver"."bdt_construction_lineaire" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_construction_ponctuelle
+-- À VALIDER : ALTER TABLE "silver"."bdt_construction_ponctuelle" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_construction_surfacique
+-- À VALIDER : ALTER TABLE "silver"."bdt_construction_surfacique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_cours_d_eau
+-- À VALIDER : ALTER TABLE "silver"."bdt_cours_d_eau" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_departement
+-- À VALIDER : ALTER TABLE "silver"."bdt_departement" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_detail_hydrographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_detail_hydrographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_detail_orographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_detail_orographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_epci
+-- À VALIDER : ALTER TABLE "silver"."bdt_epci" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_equipement_de_transport
+-- À VALIDER : ALTER TABLE "silver"."bdt_equipement_de_transport" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_erp
+-- À VALIDER : ALTER TABLE "silver"."bdt_erp" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_foret_publique
+-- À VALIDER : ALTER TABLE "silver"."bdt_foret_publique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_haie
+-- À VALIDER : ALTER TABLE "silver"."bdt_haie" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_itineraire_autre
+-- À VALIDER : ALTER TABLE "silver"."bdt_itineraire_autre" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_lien_adresse_vers_bdtopo
+-- À VALIDER : ALTER TABLE "silver"."bdt_lien_adresse_vers_bdtopo" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_lieu_dit_non_habite
+-- À VALIDER : ALTER TABLE "silver"."bdt_lieu_dit_non_habite" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_ligne_electrique
+-- À VALIDER : ALTER TABLE "silver"."bdt_ligne_electrique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_ligne_orographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_ligne_orographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_limite_terre_mer
+-- À VALIDER : ALTER TABLE "silver"."bdt_limite_terre_mer" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_noeud_hydrographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_noeud_hydrographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_non_communication
+-- À VALIDER : ALTER TABLE "silver"."bdt_non_communication" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_parc_ou_reserve
+-- À VALIDER : ALTER TABLE "silver"."bdt_parc_ou_reserve" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_piste_d_aerodrome
+-- À VALIDER : ALTER TABLE "silver"."bdt_piste_d_aerodrome" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_plan_d_eau
+-- À VALIDER : ALTER TABLE "silver"."bdt_plan_d_eau" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_point_de_repere
+-- À VALIDER : ALTER TABLE "silver"."bdt_point_de_repere" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_point_du_reseau
+-- À VALIDER : ALTER TABLE "silver"."bdt_point_du_reseau" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_poste_de_transformation
+-- À VALIDER : ALTER TABLE "silver"."bdt_poste_de_transformation" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_pylone
+-- À VALIDER : ALTER TABLE "silver"."bdt_pylone" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_region
+-- À VALIDER : ALTER TABLE "silver"."bdt_region" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_reservoir
+-- À VALIDER : ALTER TABLE "silver"."bdt_reservoir" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_route_numerotee_ou_nommee
+-- À VALIDER : ALTER TABLE "silver"."bdt_route_numerotee_ou_nommee" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_section_de_points_de_repere
+-- À VALIDER : ALTER TABLE "silver"."bdt_section_de_points_de_repere" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_surface_hydrographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_surface_hydrographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_terrain_de_sport
+-- À VALIDER : ALTER TABLE "silver"."bdt_terrain_de_sport" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_toponymie
+-- À VALIDER : ALTER TABLE "silver"."bdt_toponymie" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_transport_par_cable
+-- À VALIDER : ALTER TABLE "silver"."bdt_transport_par_cable" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_troncon_de_route
+-- À VALIDER : ALTER TABLE "silver"."bdt_troncon_de_route" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_troncon_de_voie_ferree
+-- À VALIDER : ALTER TABLE "silver"."bdt_troncon_de_voie_ferree" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_troncon_hydrographique
+-- À VALIDER : ALTER TABLE "silver"."bdt_troncon_hydrographique" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_voie_ferree_nommee
+-- À VALIDER : ALTER TABLE "silver"."bdt_voie_ferree_nommee" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_voie_nommee
+-- À VALIDER : ALTER TABLE "silver"."bdt_voie_nommee" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_zone_d_activite_ou_d_interet
+-- À VALIDER : ALTER TABLE "silver"."bdt_zone_d_activite_ou_d_interet" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_zone_d_estran
+-- À VALIDER : ALTER TABLE "silver"."bdt_zone_d_estran" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_zone_d_habitation
+-- À VALIDER : ALTER TABLE "silver"."bdt_zone_d_habitation" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.bdt_zone_de_vegetation
+-- À VALIDER : ALTER TABLE "silver"."bdt_zone_de_vegetation" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_batiments
+-- À VALIDER : ALTER TABLE "silver"."cad_batiments" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_communes
+-- À VALIDER : ALTER TABLE "silver"."cad_communes" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_feuilles
+-- À VALIDER : ALTER TABLE "silver"."cad_feuilles" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_lieux_dits
+-- À VALIDER : ALTER TABLE "silver"."cad_lieux_dits" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_parcelles
+-- À VALIDER : ALTER TABLE "silver"."cad_parcelles" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_prefixes_sections
+-- À VALIDER : ALTER TABLE "silver"."cad_prefixes_sections" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_sections
+-- À VALIDER : ALTER TABLE "silver"."cad_sections" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");
+-- Cible externe meta.ingestion_execution ; référencée par silver.cad_subdivisions_fiscales
+-- À VALIDER : ALTER TABLE "silver"."cad_subdivisions_fiscales" ADD FOREIGN KEY ("execution_id") REFERENCES "meta"."ingestion_execution" ("execution_id");

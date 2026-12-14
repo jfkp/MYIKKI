@@ -1,0 +1,3 @@
+-- ClÃ©s Ã©trangÃ¨res internes â€” aprÃ¨s crÃ©ation des tables
+-- GÃ©nÃ©rÃ© automatiquement. Revue requise avant exÃ©cution.
+-- Base cible : ban_geolocalisation

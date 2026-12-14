@@ -1,0 +1,196 @@
+contract:
+  name: dataset
+  version: '1.0'
+dataset:
+  id: cadastre_etalab
+  domain: cadastre
+  name: Plan cadastral informatisé - Etalab
+  provider:
+    name: Etalab
+    organization: Direction générale des finances publiques
+    source_name: cadastre_etalab
+    base_url: https://cadastre.data.gouv.fr/data/etalab-cadastre
+  product:
+    name: Cadastre
+    edition: Etalab
+    vintage_policy: latest
+    configured_vintage: latest
+  source_model:
+    container: collection_of_files
+    file_format: geojson
+    compression: gzip
+    encoding: utf-8
+    feature_model: GeoJSON FeatureCollection
+    geometry_field: geometry
+    properties_field: properties
+    crs: EPSG:4326
+    coordinate_dimension: 2
+    geometry_policy:
+      silver: preserve_source_geometry_without_repair
+      gold: normalize_polygonal_geometry_and_repair_if_required
+      empty_geometry: reject_and_count
+  identifiers:
+    business_identifier: id
+    technical_identifier: source_row_number
+    technical_identifier_description: Ordinal de la feature dans le fichier source ; combiné à execution_id pour
+      identifier une ligne d'ingestion.
+  layers:
+    feuilles:
+      filename: cadastre-{department}-feuilles.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        qualite:
+          type: string
+        modeConfection:
+          type: string
+        echelle:
+          type: integer
+        created:
+          type: string
+        updated:
+          type: string
+    parcelles:
+      filename: cadastre-{department}-parcelles.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        contenance:
+          type: integer
+        arpente:
+          type: boolean
+        created:
+          type: string
+        updated:
+          type: string
+    communes:
+      filename: cadastre-{department}-communes.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        nom:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    sections:
+      filename: cadastre-{department}-sections.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        code:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    prefixes_sections:
+      filename: cadastre-{department}-prefixes_sections.json.gz
+      geometry:
+        type:
+        - Polygon
+        - MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+    batiments:
+      filename: cadastre-{department}-batiments.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        type:
+          type: string
+        nom:
+          type: string
+          nullable: true
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    lieux_dits:
+      filename: cadastre-{department}-lieux_dits.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        nom:
+          type: string
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    subdivisions_fiscales:
+      filename: cadastre-{department}-subdivisions_fiscales.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        parcelle:
+          type: string
+          nullable: true
+        lettre:
+          type: string
+          nullable: true
+        created:
+          type: string
+        updated:
+          type: string
+relationships:
+  policy: declare_only_confirmed_logical_references; do_not_infer_cardinality_or_create_foreign_keys
+  references:
+  - from_layer: sections
+    from_field: commune
+    to_layer: communes
+    to_field: id
+    status: logical_reference_to_be_checked_by_quality_controls
+  - from_layer: parcelles
+    from_field: commune
+    to_layer: communes
+    to_field: id
+    status: logical_reference_to_be_checked_by_quality_controls
+  - from_layer: subdivisions_fiscales
+    from_field: parcelle
+    to_layer: parcelles
+    to_field: id
+    status: nullable_source_reference
+  notes:
+  - Aucune cardinalité stricte n'est déduite de la seule présence d'un champ de référence.
+  - Aucune contrainte de clé étrangère n'est créée dans Silver sur la seule base de ces références.
+  - Aucune relation parcelle -> feuille unique n'est imposée.
+  - Les anomalies et références non résolues sont mesurées par les contrôles, sans altérer Silver.
+  - Les cinq sections inutilisées déjà observées sont conservées.

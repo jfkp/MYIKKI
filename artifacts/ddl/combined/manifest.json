@@ -1,0 +1,25 @@
+{
+  "database": "ban_geolocalisation",
+  "storage_type": "postgresql",
+  "owner": "ban_owner",
+  "application_role": "ban_app",
+  "table_count": 76,
+  "column_count": 1545,
+  "constraint_count": 304,
+  "index_count": 278,
+  "explicit_sequence_count": 0,
+  "external_fk_count": 66,
+  "external_fks_included": false,
+  "files": {
+    "01_schemas.sql": 6,
+    "02_sequences.sql": 2,
+    "03_tables.sql": 1851,
+    "04_constraints.sql": 230,
+    "05_foreign_keys_internal.sql": 14,
+    "06_foreign_keys_external_review.sql": 135,
+    "07_indexes.sql": 281,
+    "08_comments.sql": 1467,
+    "09_security.sql": 15
+  },
+  "execution_performed": false
+}

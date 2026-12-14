@@ -1,33 +1,71 @@
+contract:
+  name: acquisition
+  version: '2.0'
+dataset_ref: cadastre_etalab
 source:
-  name: cadastre_etalab
-  base_url: "https://cadastre.data.gouv.fr/data/etalab-cadastre"
-  format: geojson
-  compression: gzip
-  encoding: utf-8
-
-dataset:
+  type: http
+  endpoint: https://cadastre.data.gouv.fr/data/etalab-cadastre
+  adapter: cadastre_etalab
+  url_resolution:
+    adapter: cadastre_etalab
+    rule: resolve_from_dataset_vintage_scope_and_layer
+    url_pattern: null
+    note: Ne pas figer un motif d'URL non validé ; l'adaptateur existant porte la résolution exacte.
+selection:
+  scope:
+    type: department
+    codes:
+    - '34'
   vintage: latest
-
-scope:
-  type: department
-  codes:
-    - "34"
-
-acquisition:
   layers:
-    - parcelles
-    - communes
-    - sections
-    - prefixes_sections
-    - feuilles
-    - batiments
-    - lieux_dits
-    - subdivisions_fiscales
-
+  - parcelles
+  - communes
+  - sections
+  - prefixes_sections
+  - feuilles
+  - batiments
+  - lieux_dits
+  - subdivisions_fiscales
+  require_all_configured_layers: false
+  allow_layer_override: true
+execution:
   timeout_seconds: 300
   retries: 3
-  chunk_size: 1048576
-
+  chunk_size_bytes: 1048576
+  resolve_vintage_before_download: true
+  validate_http_status: true
+  write_manifest: true
+  validate_package: true
+  compute_sha256: true
 storage:
-  bronze_dir: "data/bronze/cadastre"
-
+  bronze_root: data/bronze/cadastre
+  content_addressable: true
+  object_store: objects/sha256
+  manifest_path: acquisitions/{acquisition_id}/manifest.json
+  preserve_source_files: true
+  acquisition_layout:
+    objects: objects/sha256
+    acquisitions: acquisitions/{acquisition_id}
+    manifest: acquisitions/{acquisition_id}/manifest.json
+distribution:
+  package_format: gzip
+  preserve_archive: true
+  extract: false
+  artifact_format: geojson
+manifest:
+  record_configured_vintage: true
+  record_resolved_vintage: true
+  record_scope: true
+  record_selected_layers: true
+  record_each_artifact:
+  - layer
+  - department_code
+  - source_url
+  - source_filename
+  - stored_path
+  - file_size_bytes
+  - sha256
+  - download_status
+  - validation_status
+  - acquired_at
+  record_expected_and_actual_artifact_counts: true

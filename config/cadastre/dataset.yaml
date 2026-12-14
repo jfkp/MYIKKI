@@ -1,0 +1,247 @@
+contract:
+  name: dataset
+  version: '2.0'
+dataset:
+  id: cadastre_etalab
+  domain: cadastre
+  name: Plan cadastral informatisé - Etalab
+  provider:
+    name: Etalab
+    organization: Direction générale des finances publiques
+    source_name: cadastre_etalab
+    base_url: https://cadastre.data.gouv.fr/data/etalab-cadastre
+  product:
+    name: Cadastre
+    edition: Etalab
+    vintage_policy: latest
+    configured_vintage: latest
+  source_model:
+    container: files
+    encoding: utf-8
+    geometry_policy:
+      silver: preserve_source_geometry_without_repair
+      gold: normalize_polygonal_geometry_and_repair_if_required
+      empty_geometry: reject_and_count
+    files:
+      feuilles_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-feuilles.json.gz
+      parcelles_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-parcelles.json.gz
+      communes_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-communes.json.gz
+      sections_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-sections.json.gz
+      prefixes_sections_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-prefixes_sections.json.gz
+      batiments_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-batiments.json.gz
+      lieux_dits_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-lieux_dits.json.gz
+      subdivisions_fiscales_geojson:
+        format: geojson
+        media_type: application/geo+json
+        compression: gzip
+        filename_pattern: cadastre-{department}-subdivisions_fiscales.json.gz
+  identifiers:
+    technical_identifier: source_row_number
+    technical_identifier_description: Ordinal de la feature dans le fichier source ; combiné à execution_id pour
+      identifier une ligne d'ingestion.
+  layers:
+    feuilles:
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:4326
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        qualite:
+          type: string
+        modeConfection:
+          type: string
+        echelle:
+          type: integer
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: feuilles_geojson
+      identifiers:
+        business_identifier: id
+    parcelles:
+      geometry:
+        type: Polygon
+        crs: EPSG:4326
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        contenance:
+          type: integer
+        arpente:
+          type: boolean
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: parcelles_geojson
+      identifiers:
+        business_identifier: id
+    communes:
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:4326
+      properties:
+        id:
+          type: string
+        nom:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: communes_geojson
+      identifiers:
+        business_identifier: id
+    sections:
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:4326
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        code:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: sections_geojson
+      identifiers:
+        business_identifier: id
+    prefixes_sections:
+      geometry:
+        type:
+        - Polygon
+        - MultiPolygon
+        crs: EPSG:4326
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+      file_ref: prefixes_sections_geojson
+      identifiers:
+        business_identifier: id
+    batiments:
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:4326
+      properties:
+        type:
+          type: string
+        nom:
+          type: string
+          nullable: true
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: batiments_geojson
+    lieux_dits:
+      geometry:
+        type: Polygon
+        crs: EPSG:4326
+      properties:
+        nom:
+          type: string
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: lieux_dits_geojson
+    subdivisions_fiscales:
+      geometry:
+        type: Polygon
+        crs: EPSG:4326
+      properties:
+        parcelle:
+          type: string
+          nullable: true
+        lettre:
+          type: string
+          nullable: true
+        created:
+          type: string
+        updated:
+          type: string
+      file_ref: subdivisions_fiscales_geojson
+relationships:
+  policy: declare_only_confirmed_logical_references; do_not_infer_cardinality_or_create_foreign_keys
+  references:
+  - from_layer: sections
+    from_field: commune
+    to_layer: communes
+    to_field: id
+    status: logical_reference_to_be_checked_by_quality_controls
+  - from_layer: parcelles
+    from_field: commune
+    to_layer: communes
+    to_field: id
+    status: logical_reference_to_be_checked_by_quality_controls
+  - from_layer: subdivisions_fiscales
+    from_field: parcelle
+    to_layer: parcelles
+    to_field: id
+    status: nullable_source_reference
+  notes:
+  - Aucune cardinalité stricte n'est déduite de la seule présence d'un champ de référence.
+  - Aucune contrainte de clé étrangère n'est créée dans Silver sur la seule base de ces références.
+  - Aucune relation parcelle -> feuille unique n'est imposée.
+  - Les anomalies et références non résolues sont mesurées par les contrôles, sans altérer Silver.
+  - Les cinq sections inutilisées déjà observées sont conservées.

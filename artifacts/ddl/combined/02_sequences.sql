@@ -1,0 +1,2 @@
+-- Séquences explicites
+-- Généré automatiquement. Revue requise avant exécution.

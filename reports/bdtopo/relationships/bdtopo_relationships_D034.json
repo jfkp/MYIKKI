@@ -1,0 +1,896 @@
+{
+  "generated_at_utc": "2026-12-14T05:31:37.617520+00:00",
+  "gpkg": "C:\\ban-geolocalisation\\data\\bronze\\bdtopo\\objects\\sha256\\4d\\4dd23aa842a261fcd5ca798bea1699c6f3cceda81656e7c8c8445e206052e15b.gpkg",
+  "dataset": "C:\\ban-geolocalisation\\config\\bdtopo\\dataset.yaml",
+  "gpkg_layers_count": 56,
+  "contract_layers_count": 56,
+  "candidate_fields_count": 32,
+  "unmapped_fields": [],
+  "mapping_not_found_in_contract": [],
+  "results": [
+    {
+      "source_layer": "arrondissement",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 9,
+      "non_null_rows": 9,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 9,
+      "resolved_tokens": 3,
+      "unresolved_tokens": 6,
+      "resolved_distinct_ids": 3,
+      "unresolved_distinct_ids": 6,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000051820734",
+        "SURFACTI0000000060437984",
+        "SURFACTI0000000079951911",
+        "SURFACTI0000000079951934",
+        "SURFACTI0000000095075115",
+        "SURFACTI0000000095078067"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "bassin_versant_topographique",
+      "source_field": "liens_vers_cours_d_eau_principal",
+      "target_layers": [
+        "cours_d_eau"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 90,
+      "non_null_rows": 90,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 90,
+      "resolved_tokens": 86,
+      "unresolved_tokens": 4,
+      "resolved_distinct_ids": 43,
+      "unresolved_distinct_ids": 4,
+      "sample_unresolved_ids": [
+        "COURDEAU0000002000823837",
+        "COURDEAU0000002000829907",
+        "COURDEAU0000002000839647",
+        "COURDEAU0000002010769229"
+      ],
+      "target_layer_status": {
+        "cours_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "batiment_rnb_lien_bdtopo",
+      "source_field": "liens_vers_batiment",
+      "target_layers": [
+        "batiment"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 873232,
+      "non_null_rows": 857456,
+      "null_or_empty_rows": 15776,
+      "reference_tokens": 972417,
+      "resolved_tokens": 972411,
+      "unresolved_tokens": 6,
+      "resolved_distinct_ids": 920435,
+      "unresolved_distinct_ids": 6,
+      "sample_unresolved_ids": [
+        "BATIMENT0000000207624519",
+        "BATIMENT0000000225338192",
+        "BATIMENT0000000351038260",
+        "BATIMENT0000000351038596",
+        "BATIMENT0000000351192971",
+        "BATIMENT0000000351192974"
+      ],
+      "target_layer_status": {
+        "batiment": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "collectivite_territoriale",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 5,
+      "non_null_rows": 5,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 5,
+      "resolved_tokens": 1,
+      "unresolved_tokens": 4,
+      "resolved_distinct_ids": 1,
+      "unresolved_distinct_ids": 4,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000051820625",
+        "SURFACTI0000000060437945",
+        "SURFACTI0000000079951865",
+        "SURFACTI0000000129504305"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "commune",
+      "source_field": "lien_vers_chef_lieu",
+      "target_layers": [
+        "zone_d_habitation"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 463,
+      "non_null_rows": 463,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 463,
+      "resolved_tokens": 423,
+      "unresolved_tokens": 40,
+      "resolved_distinct_ids": 423,
+      "unresolved_distinct_ids": 40,
+      "sample_unresolved_ids": [
+        "PAIHABIT0000000051876952",
+        "PAIHABIT0000000051876965",
+        "PAIHABIT0000000051878738",
+        "PAIHABIT0000000051882349",
+        "PAIHABIT0000000051882598",
+        "PAIHABIT0000000060514878",
+        "PAIHABIT0000000060515418",
+        "PAIHABIT0000000060515978",
+        "PAIHABIT0000000060516838",
+        "PAIHABIT0000000060516978",
+        "PAIHABIT0000000080052736",
+        "PAIHABIT0000000080053187",
+        "PAIHABIT0000000080054069",
+        "PAIHABIT0000000080054794",
+        "PAIHABIT0000000080054837",
+        "PAIHABIT0000000080055088",
+        "PAIHABIT0000000080055113",
+        "PAIHABIT0000000080055375",
+        "PAIHABIT0000000080055378",
+        "PAIHABIT0000000080055386"
+      ],
+      "target_layer_status": {
+        "zone_d_habitation": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "commune",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 463,
+      "non_null_rows": 463,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 463,
+      "resolved_tokens": 417,
+      "unresolved_tokens": 46,
+      "resolved_distinct_ids": 417,
+      "unresolved_distinct_ids": 46,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000051820678",
+        "SURFACTI0000000051820680",
+        "SURFACTI0000000051820804",
+        "SURFACTI0000000079951695",
+        "SURFACTI0000000079951726",
+        "SURFACTI0000000079951761",
+        "SURFACTI0000000079951801",
+        "SURFACTI0000000079951808",
+        "SURFACTI0000000079951820",
+        "SURFACTI0000000079951823",
+        "SURFACTI0000000079951833",
+        "SURFACTI0000000079951856",
+        "SURFACTI0000000079951857",
+        "SURFACTI0000000079951860",
+        "SURFACTI0000000079951877",
+        "SURFACTI0000000079951879",
+        "SURFACTI0000000079951893",
+        "SURFACTI0000000079951897",
+        "SURFACTI0000000079951951",
+        "SURFACTI0000000089807589"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "commune_associee_ou_deleguee",
+      "source_field": "lien_vers_chef_lieu",
+      "target_layers": [
+        "zone_d_habitation"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 4,
+      "non_null_rows": 4,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 4,
+      "resolved_tokens": 4,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 4,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "zone_d_habitation": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "commune_associee_ou_deleguee",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 4,
+      "non_null_rows": 4,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 4,
+      "resolved_tokens": 4,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 4,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "departement",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 5,
+      "non_null_rows": 5,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 5,
+      "resolved_tokens": 1,
+      "unresolved_tokens": 4,
+      "resolved_distinct_ids": 1,
+      "unresolved_distinct_ids": 4,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000051820623",
+        "SURFACTI0000000060437948",
+        "SURFACTI0000000079951911",
+        "SURFACTI0000000095075115"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "epci",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 31,
+      "non_null_rows": 31,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 31,
+      "resolved_tokens": 20,
+      "unresolved_tokens": 11,
+      "resolved_distinct_ids": 20,
+      "unresolved_distinct_ids": 11,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000129504395",
+        "SURFACTI0000000301314404",
+        "SURFACTI0000000324033078",
+        "SURFACTI0000000324757138",
+        "SURFACTI0000000338474036",
+        "SURFACTI0000000338474039",
+        "SURFACTI0000002000623536",
+        "SURFACTI0000002000623546",
+        "SURFACTI0000002000921629",
+        "SURFACTI0000002000921632",
+        "SURFACTI0000002223240591"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "erp",
+      "source_field": "liens_vers_batiment",
+      "target_layers": [
+        "batiment"
+      ],
+      "status": "NO_REFERENCE_VALUES",
+      "source_rows": 112,
+      "non_null_rows": 0,
+      "null_or_empty_rows": 112,
+      "reference_tokens": 0,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "batiment": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "erp",
+      "source_field": "liens_vers_enceinte",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "NO_REFERENCE_VALUES",
+      "source_rows": 112,
+      "non_null_rows": 0,
+      "null_or_empty_rows": 112,
+      "reference_tokens": 0,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "lien_adresse_vers_bdtopo",
+      "source_field": "lien_vers_objet_support",
+      "target_layers": [
+        "troncon_de_route",
+        "zone_d_activite_ou_d_interet",
+        "zone_d_habitation",
+        "point_du_reseau",
+        "lieu_dit_non_habite",
+        "equipement_de_transport",
+        "detail_orographique",
+        "detail_hydrographique"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 528991,
+      "non_null_rows": 528991,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 528991,
+      "resolved_tokens": 528952,
+      "unresolved_tokens": 39,
+      "resolved_distinct_ids": 104839,
+      "unresolved_distinct_ids": 18,
+      "sample_unresolved_ids": [
+        "EQ_RESEA0000000207179274",
+        "PAIHABIT0000000051879558",
+        "PAIHABIT0000000224678894",
+        "PAIHABIT0000000225493573",
+        "PAIHABIT0000002216154932",
+        "PAIOROGR0000000095073350",
+        "TRONROUT0000000027917906",
+        "TRONROUT0000000027943907",
+        "TRONROUT0000000027969532",
+        "TRONROUT0000000027977790",
+        "TRONROUT0000000052133541",
+        "TRONROUT0000000060905796",
+        "TRONROUT0000000080232169",
+        "TRONROUT0000000080259480",
+        "TRONROUT0000000220027307",
+        "TRONROUT0000000297822878",
+        "TRONROUT0000002007007050",
+        "TRONROUT0000002334046627"
+      ],
+      "target_layer_status": {
+        "troncon_de_route": "OK",
+        "zone_d_activite_ou_d_interet": "OK",
+        "zone_d_habitation": "OK",
+        "point_du_reseau": "OK",
+        "lieu_dit_non_habite": "OK",
+        "equipement_de_transport": "OK",
+        "detail_orographique": "OK",
+        "detail_hydrographique": "OK"
+      },
+      "notes": [
+        "Référence polymorphe : correspondance recherchée dans toutes les cibles candidates."
+      ]
+    },
+    {
+      "source_layer": "noeud_hydrographique",
+      "source_field": "liens_vers_cours_d_eau_amont",
+      "target_layers": [
+        "cours_d_eau"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 69023,
+      "non_null_rows": 18991,
+      "null_or_empty_rows": 50032,
+      "reference_tokens": 24050,
+      "resolved_tokens": 24050,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 2683,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "cours_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "noeud_hydrographique",
+      "source_field": "liens_vers_cours_d_eau_aval",
+      "target_layers": [
+        "cours_d_eau"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 69023,
+      "non_null_rows": 20796,
+      "null_or_empty_rows": 48227,
+      "reference_tokens": 23902,
+      "resolved_tokens": 23902,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 2673,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "cours_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "non_communication",
+      "source_field": "lien_vers_troncon_entree",
+      "target_layers": [
+        "troncon_de_route"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 396,
+      "non_null_rows": 396,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 396,
+      "resolved_tokens": 396,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 365,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "troncon_de_route": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "non_communication",
+      "source_field": "liens_vers_troncon_sortie",
+      "target_layers": [
+        "troncon_de_route"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 396,
+      "non_null_rows": 396,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 401,
+      "resolved_tokens": 401,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 367,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "troncon_de_route": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "point_de_repere",
+      "source_field": "lien_vers_route_nommee",
+      "target_layers": [
+        "route_numerotee_ou_nommee"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 15731,
+      "non_null_rows": 15731,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 15731,
+      "resolved_tokens": 15282,
+      "unresolved_tokens": 449,
+      "resolved_distinct_ids": 952,
+      "unresolved_distinct_ids": 3,
+      "sample_unresolved_ids": [
+        "ROUTNOMM0000000005210265",
+        "ROUTNOMM0000000080383123",
+        "ROUTNOMM0000000099572769"
+      ],
+      "target_layer_status": {
+        "route_numerotee_ou_nommee": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "region",
+      "source_field": "liens_vers_autorite_administrative",
+      "target_layers": [
+        "zone_d_activite_ou_d_interet"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 1,
+      "non_null_rows": 1,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 1,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 1,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 1,
+      "sample_unresolved_ids": [
+        "SURFACTI0000000073017994"
+      ],
+      "target_layer_status": {
+        "zone_d_activite_ou_d_interet": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "section_de_points_de_repere",
+      "source_field": "lien_vers_route_nommee",
+      "target_layers": [
+        "route_numerotee_ou_nommee"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 4954,
+      "non_null_rows": 4954,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 4954,
+      "resolved_tokens": 4927,
+      "unresolved_tokens": 27,
+      "resolved_distinct_ids": 953,
+      "unresolved_distinct_ids": 2,
+      "sample_unresolved_ids": [
+        "ROUTNOMM0000000080383123",
+        "ROUTNOMM0000000099572769"
+      ],
+      "target_layer_status": {
+        "route_numerotee_ou_nommee": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "surface_hydrographique",
+      "source_field": "lien_vers_entite_de_transition",
+      "target_layers": [
+        "entite_de_transition"
+      ],
+      "status": "TARGET_INCOMPLETE",
+      "source_rows": 8439,
+      "non_null_rows": 0,
+      "null_or_empty_rows": 8439,
+      "reference_tokens": 0,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "entite_de_transition": "TARGET_LAYER_ABSENT"
+      },
+      "notes": [
+        "Au moins une couche cible est absente ou ne possède pas de champ cleabs.",
+        "Cibles hors livraison GeoPackage : entite_de_transition"
+      ]
+    },
+    {
+      "source_layer": "surface_hydrographique",
+      "source_field": "liens_vers_cours_d_eau",
+      "target_layers": [
+        "cours_d_eau"
+      ],
+      "status": "NO_REFERENCE_VALUES",
+      "source_rows": 8439,
+      "non_null_rows": 0,
+      "null_or_empty_rows": 8439,
+      "reference_tokens": 0,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "cours_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "surface_hydrographique",
+      "source_field": "liens_vers_plan_d_eau",
+      "target_layers": [
+        "plan_d_eau"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 8439,
+      "non_null_rows": 548,
+      "null_or_empty_rows": 7891,
+      "reference_tokens": 548,
+      "resolved_tokens": 548,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 107,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "plan_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_de_route",
+      "source_field": "liens_vers_itineraire_autre",
+      "target_layers": [
+        "itineraire_autre"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 430249,
+      "non_null_rows": 20569,
+      "null_or_empty_rows": 409680,
+      "reference_tokens": 26226,
+      "resolved_tokens": 26226,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 391,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "itineraire_autre": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_de_route",
+      "source_field": "liens_vers_route_nommee",
+      "target_layers": [
+        "route_numerotee_ou_nommee"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 430249,
+      "non_null_rows": 58224,
+      "null_or_empty_rows": 372025,
+      "reference_tokens": 61396,
+      "resolved_tokens": 61396,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 1405,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "route_numerotee_ou_nommee": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_de_voie_ferree",
+      "source_field": "liens_vers_voie_ferree_nommee",
+      "target_layers": [
+        "voie_ferree_nommee"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 1509,
+      "non_null_rows": 872,
+      "null_or_empty_rows": 637,
+      "reference_tokens": 880,
+      "resolved_tokens": 13,
+      "unresolved_tokens": 867,
+      "resolved_distinct_ids": 2,
+      "unresolved_distinct_ids": 15,
+      "sample_unresolved_ids": [
+        "VOIEFERR0000002206229050",
+        "VOIEFERR0000002206229418",
+        "VOIEFERR0000002206229482",
+        "VOIEFERR0000002206229550",
+        "VOIEFERR0000002206229556",
+        "VOIEFERR0000002206229559",
+        "VOIEFERR0000002206229574",
+        "VOIEFERR0000002206229611",
+        "VOIEFERR0000002206229624",
+        "VOIEFERR0000002206229639",
+        "VOIEFERR0000002206229682",
+        "VOIEFERR0000002206229698",
+        "VOIEFERR0000002206229707",
+        "VOIEFERR0000002206229743",
+        "VOIEFERR0000002206229770"
+      ],
+      "target_layer_status": {
+        "voie_ferree_nommee": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_hydrographique",
+      "source_field": "lien_vers_entite_de_transition",
+      "target_layers": [
+        "entite_de_transition"
+      ],
+      "status": "TARGET_INCOMPLETE",
+      "source_rows": 68987,
+      "non_null_rows": 0,
+      "null_or_empty_rows": 68987,
+      "reference_tokens": 0,
+      "resolved_tokens": 0,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 0,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "entite_de_transition": "TARGET_LAYER_ABSENT"
+      },
+      "notes": [
+        "Au moins une couche cible est absente ou ne possède pas de champ cleabs.",
+        "Cibles hors livraison GeoPackage : entite_de_transition"
+      ]
+    },
+    {
+      "source_layer": "troncon_hydrographique",
+      "source_field": "lien_vers_noeud_hydrographique_fin",
+      "target_layers": [
+        "noeud_hydrographique"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 68987,
+      "non_null_rows": 68987,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 68987,
+      "resolved_tokens": 68741,
+      "unresolved_tokens": 246,
+      "resolved_distinct_ids": 42862,
+      "unresolved_distinct_ids": 213,
+      "sample_unresolved_ids": [
+        "NOEUDHYD0000002484202080",
+        "NOEUDHYD0000002484205378",
+        "NOEUDHYD0000002484214982",
+        "NOEUDHYD0000002484233747",
+        "NOEUDHYD0000002484236239",
+        "NOEUDHYD0000002484241373",
+        "NOEUDHYD0000002484253314",
+        "NOEUDHYD0000002484340426",
+        "NOEUDHYD0000002484366284",
+        "NOEUDHYD0000002484371848",
+        "NOEUDHYD0000002484397915",
+        "NOEUDHYD0000002484402527",
+        "NOEUDHYD0000002484442466",
+        "NOEUDHYD0000002484453178",
+        "NOEUDHYD0000002484455883",
+        "NOEUDHYD0000002484486675",
+        "NOEUDHYD0000002484501673",
+        "NOEUDHYD0000002484522876",
+        "NOEUDHYD0000002484526301",
+        "NOEUDHYD0000002484594206"
+      ],
+      "target_layer_status": {
+        "noeud_hydrographique": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_hydrographique",
+      "source_field": "lien_vers_noeud_hydrographique_ini",
+      "target_layers": [
+        "noeud_hydrographique"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 68987,
+      "non_null_rows": 68987,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 68987,
+      "resolved_tokens": 68770,
+      "unresolved_tokens": 217,
+      "resolved_distinct_ids": 64627,
+      "unresolved_distinct_ids": 214,
+      "sample_unresolved_ids": [
+        "NOEUDHYD0000002484195484",
+        "NOEUDHYD0000002484238470",
+        "NOEUDHYD0000002484241373",
+        "NOEUDHYD0000002484247703",
+        "NOEUDHYD0000002484287599",
+        "NOEUDHYD0000002484292241",
+        "NOEUDHYD0000002484318083",
+        "NOEUDHYD0000002484336573",
+        "NOEUDHYD0000002484342859",
+        "NOEUDHYD0000002484377493",
+        "NOEUDHYD0000002484381262",
+        "NOEUDHYD0000002484382770",
+        "NOEUDHYD0000002484431879",
+        "NOEUDHYD0000002484443857",
+        "NOEUDHYD0000002484501882",
+        "NOEUDHYD0000002484512248",
+        "NOEUDHYD0000002484519148",
+        "NOEUDHYD0000002484522876",
+        "NOEUDHYD0000002484528786",
+        "NOEUDHYD0000002484545521"
+      ],
+      "target_layer_status": {
+        "noeud_hydrographique": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_hydrographique",
+      "source_field": "liens_vers_cours_d_eau",
+      "target_layers": [
+        "cours_d_eau"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 68987,
+      "non_null_rows": 21338,
+      "null_or_empty_rows": 47649,
+      "reference_tokens": 24346,
+      "resolved_tokens": 24346,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 2709,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "cours_d_eau": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "troncon_hydrographique",
+      "source_field": "liens_vers_surface_hydrographique",
+      "target_layers": [
+        "surface_hydrographique"
+      ],
+      "status": "ALL_REFERENCES_RESOLVED",
+      "source_rows": 68987,
+      "non_null_rows": 10019,
+      "null_or_empty_rows": 58968,
+      "reference_tokens": 10097,
+      "resolved_tokens": 10097,
+      "unresolved_tokens": 0,
+      "resolved_distinct_ids": 1352,
+      "unresolved_distinct_ids": 0,
+      "sample_unresolved_ids": [],
+      "target_layer_status": {
+        "surface_hydrographique": "OK"
+      },
+      "notes": []
+    },
+    {
+      "source_layer": "voie_nommee",
+      "source_field": "liens_vers_supports",
+      "target_layers": [
+        "troncon_de_route"
+      ],
+      "status": "UNRESOLVED_REFERENCES_FOUND",
+      "source_rows": 45245,
+      "non_null_rows": 45245,
+      "null_or_empty_rows": 0,
+      "reference_tokens": 173662,
+      "resolved_tokens": 172441,
+      "unresolved_tokens": 1221,
+      "resolved_distinct_ids": 171712,
+      "unresolved_distinct_ids": 1221,
+      "sample_unresolved_ids": [
+        "TRONROUT0000000027849033",
+        "TRONROUT0000000027852009",
+        "TRONROUT0000000027852010",
+        "TRONROUT0000000027852021",
+        "TRONROUT0000000027854927",
+        "TRONROUT0000000027854930",
+        "TRONROUT0000000027854983",
+        "TRONROUT0000000027854991",
+        "TRONROUT0000000027854993",
+        "TRONROUT0000000027855014",
+        "TRONROUT0000000027855074",
+        "TRONROUT0000000027855087",
+        "TRONROUT0000000027858145",
+        "TRONROUT0000000027858146",
+        "TRONROUT0000000027858147",
+        "TRONROUT0000000027858224",
+        "TRONROUT0000000027858225",
+        "TRONROUT0000000027858226",
+        "TRONROUT0000000027858232",
+        "TRONROUT0000000027858240"
+      ],
+      "target_layer_status": {
+        "troncon_de_route": "OK"
+      },
+      "notes": []
+    }
+  ]
+}

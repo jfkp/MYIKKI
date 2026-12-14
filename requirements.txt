@@ -19,3 +19,6 @@ pyproj
 py7zr>=0.22.0
 # pdf
 pymupdf
+
+# test
+pytest

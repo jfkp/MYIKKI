@@ -1,0 +1,1700 @@
+source:
+  name: cadastre_etalab
+  base_url: https://cadastre.data.gouv.fr/data/etalab-cadastre
+  format: geojson
+  compression: gzip
+  encoding: utf-8
+dataset:
+  vintage: latest
+  layers:
+    feuilles:
+      filename: cadastre-{department}-feuilles.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        qualite:
+          type: string
+        modeConfection:
+          type: string
+        echelle:
+          type: integer
+        created:
+          type: string
+        updated:
+          type: string
+    parcelles:
+      filename: cadastre-{department}-parcelles.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        section:
+          type: string
+        numero:
+          type: string
+        contenance:
+          type: integer
+        arpente:
+          type: boolean
+        created:
+          type: string
+        updated:
+          type: string
+    communes:
+      filename: cadastre-{department}-communes.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        nom:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    sections:
+      filename: cadastre-{department}-sections.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+        code:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    prefixes_sections:
+      filename: cadastre-{department}-prefixes_sections.json.gz
+      geometry:
+        type:
+        - Polygon
+        - MultiPolygon
+      properties:
+        id:
+          type: string
+        commune:
+          type: string
+        prefixe:
+          type: string
+    batiments:
+      filename: cadastre-{department}-batiments.json.gz
+      geometry:
+        type: MultiPolygon
+      properties:
+        type:
+          type: string
+        nom:
+          type: string
+          nullable: true
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    lieux_dits:
+      filename: cadastre-{department}-lieux_dits.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        nom:
+          type: string
+        commune:
+          type: string
+        created:
+          type: string
+        updated:
+          type: string
+    subdivisions_fiscales:
+      filename: cadastre-{department}-subdivisions_fiscales.json.gz
+      geometry:
+        type: Polygon
+      properties:
+        parcelle:
+          type: string
+          nullable: true
+        lettre:
+          type: string
+          nullable: true
+        created:
+          type: string
+        updated:
+          type: string
+scope:
+  type: department
+  codes:
+  - '34'
+storage:
+  type: postgresql
+  database: ban_geolocalisation
+  metadata:
+    schema: meta
+    ingestion_execution_table: ingestion_execution
+    tables:
+      gold_snapshot:
+        table: gold_snapshot
+        description: Registre des snapshots Gold, identifié par domaine et périmètre fonctionnel.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            default: gen_random_uuid()
+          domain_name:
+            type: VARCHAR(50)
+            nullable: false
+          scope_key:
+            type: VARCHAR(100)
+            nullable: false
+          vintage:
+            type: DATE
+            nullable: true
+          status:
+            type: VARCHAR(20)
+            nullable: false
+            default: '''BUILDING'''
+          started_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+          completed_at:
+            type: TIMESTAMPTZ
+            nullable: true
+          published_at:
+            type: TIMESTAMPTZ
+            nullable: true
+          error_message:
+            type: TEXT
+            nullable: true
+          definition_version:
+            type: VARCHAR(50)
+            nullable: true
+          definition_hash:
+            type: VARCHAR(64)
+            nullable: true
+          source_fingerprint:
+            type: VARCHAR(64)
+            nullable: true
+          definition_config:
+            type: JSONB
+            nullable: true
+        constraints:
+          primary_key:
+          - - snapshot_id
+          unique:
+          - - snapshot_id
+            - domain_name
+            - scope_key
+          checks:
+          - name: ck_gold_snapshot_v2_dates
+            expression: (completed_at IS NULL OR completed_at >= started_at) AND (published_at IS NULL OR completed_at
+              IS NOT NULL)
+          - name: ck_gold_snapshot_v2_domain
+            expression: length(TRIM(BOTH FROM domain_name)) > 0
+          - name: ck_gold_snapshot_v2_scope
+            expression: length(TRIM(BOTH FROM scope_key)) > 0
+          - name: ck_gold_snapshot_v2_status
+            expression: status::text = ANY (ARRAY['BUILDING'::character varying, 'READY'::character varying, 'ACTIVE'::character
+              varying, 'RETIRED'::character varying, 'FAILED'::character varying]::text[])
+        indexes:
+        - name: ix_gold_snapshot_v2_domain_scope_started
+          columns:
+          - domain_name
+          - scope_key
+          - started_at
+          order:
+            started_at: DESC
+        - name: ix_gold_snapshot_v2_status_started
+          columns:
+          - status
+          - started_at
+          order:
+            started_at: DESC
+        - name: ux_gold_snapshot_v2_active_scope
+          columns:
+          - domain_name
+          - scope_key
+          unique: true
+          where: status = 'ACTIVE'
+      gold_snapshot_source:
+        table: gold_snapshot_source
+        description: Traçabilité des exécutions et versions de datasets utilisées pour construire un snapshot Gold.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+          source_name:
+            type: VARCHAR(100)
+            nullable: false
+          execution_id:
+            type: UUID
+            nullable: false
+          dataset_version_id:
+            type: BIGINT
+            nullable: true
+          content_hash:
+            type: VARCHAR(128)
+            nullable: true
+          records_read:
+            type: BIGINT
+            nullable: true
+          records_loaded:
+            type: BIGINT
+            nullable: true
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+        constraints:
+          primary_key:
+          - - snapshot_id
+            - source_name
+            - execution_id
+          foreign_keys:
+          - columns:
+            - snapshot_id
+            references:
+              schema: meta
+              table: gold_snapshot
+              columns:
+              - snapshot_id
+            on_delete: CASCADE
+          - columns:
+            - execution_id
+            references:
+              schema: meta
+              table: ingestion_execution
+              columns:
+              - execution_id
+            on_delete: RESTRICT
+          - columns:
+            - dataset_version_id
+            references:
+              schema: meta
+              table: dataset_version
+              columns:
+              - dataset_version_id
+            on_delete: RESTRICT
+          checks:
+          - name: ck_gold_snapshot_source_v2_counts
+            expression: (records_read IS NULL OR records_read >= 0) AND (records_loaded IS NULL OR records_loaded
+              >= 0)
+        indexes:
+        - name: ix_gold_snapshot_source_v2_dataset
+          columns:
+          - dataset_version_id
+        - name: ix_gold_snapshot_source_v2_execution
+          columns:
+          - execution_id
+      gold_snapshot_object:
+        table: gold_snapshot_object
+        description: Comptages et résultats de production des objets Gold générés par un snapshot.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+          object_name:
+            type: VARCHAR(150)
+            nullable: false
+          records_written:
+            type: BIGINT
+            nullable: true
+          records_rejected:
+            type: BIGINT
+            nullable: true
+          records_repaired:
+            type: BIGINT
+            nullable: true
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+        constraints:
+          primary_key:
+          - - snapshot_id
+            - object_name
+          foreign_keys:
+          - columns:
+            - snapshot_id
+            references:
+              schema: meta
+              table: gold_snapshot
+              columns:
+              - snapshot_id
+            on_delete: CASCADE
+          checks:
+          - name: ck_gold_snapshot_object_v2_counts
+            expression: (records_written IS NULL OR records_written >= 0) AND (records_rejected IS NULL OR records_rejected
+              >= 0) AND (records_repaired IS NULL OR records_repaired >= 0)
+        indexes: []
+      gold_snapshot_control:
+        table: gold_snapshot_control
+        description: Pointeur du snapshot actif pour chaque couple domaine et périmètre.
+        columns:
+          domain_name:
+            type: VARCHAR(50)
+            nullable: false
+          scope_key:
+            type: VARCHAR(100)
+            nullable: false
+          active_snapshot_id:
+            type: UUID
+            nullable: true
+          updated_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+        constraints:
+          primary_key:
+          - - domain_name
+            - scope_key
+          foreign_keys:
+          - name: fk_gold_snapshot_control_active
+            columns:
+            - active_snapshot_id
+            - domain_name
+            - scope_key
+            references:
+              schema: meta
+              table: gold_snapshot
+              columns:
+              - snapshot_id
+              - domain_name
+              - scope_key
+            on_delete: RESTRICT
+        indexes: []
+  silver:
+    schema: silver
+    batch_size: 1000
+    tables:
+      parcelles:
+        table: cad_parcelles
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          id:
+            type: VARCHAR(14)
+            source: properties.id
+            description: Identifiant cadastral métier de la parcelle.
+          commune:
+            type: VARCHAR(5)
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          prefixe:
+            type: VARCHAR(3)
+            source: properties.prefixe
+            description: Préfixe cadastral de la parcelle.
+          section:
+            type: VARCHAR(2)
+            source: properties.section
+            description: Code de section cadastrale.
+          numero:
+            type: VARCHAR(4)
+            source: properties.numero
+            description: Numéro cadastral de la parcelle.
+          contenance:
+            type: INTEGER
+            nullable: true
+            source: properties.contenance
+            description: Contenance cadastrale déclarée, en mètres carrés.
+          arpente:
+            type: BOOLEAN
+            source: properties.arpente
+            description: Indique si la parcelle est arpentée selon la source.
+          created:
+            type: DATE
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(Polygon,4326)
+            source: geometry
+            description: Géométrie polygonale d'origine, conservée en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - commune
+        - columns:
+          - id
+        - columns:
+          - geom
+          type: gist
+      communes:
+        table: cad_communes
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          id:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.id
+            description: Code INSEE de la commune.
+          nom:
+            type: VARCHAR(30)
+            nullable: false
+            source: properties.nom
+            description: Nom de la commune selon la source cadastrale.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(MultiPolygon,4326)
+            source: geometry
+            description: Géométrie multipolygonale de la commune en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - id
+        - columns:
+          - geom
+          type: gist
+      sections:
+        table: cad_sections
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          id:
+            type: VARCHAR(10)
+            nullable: false
+            source: properties.id
+            description: Identifiant de la section cadastrale.
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: properties.prefixe
+            description: Préfixe cadastral de la section.
+          code:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.code
+            description: Code de la section cadastrale.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(MultiPolygon,4326)
+            source: geometry
+            description: Géométrie multipolygonale de la section en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - id
+        - columns:
+          - commune
+        - columns:
+          - geom
+          type: gist
+      feuilles:
+        table: cad_feuilles
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          id:
+            type: VARCHAR(12)
+            nullable: false
+            source: properties.id
+            description: Identifiant cadastral de la feuille.
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: properties.prefixe
+            description: Préfixe cadastral.
+          section:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.section
+            description: Code de section cadastrale.
+          numero:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.numero
+            description: Numéro de la feuille cadastrale.
+          qualite:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.qualite
+            description: Code qualité de la feuille.
+          mode_confection:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.modeConfection
+            description: Mode de confection de la feuille.
+          echelle:
+            type: INTEGER
+            nullable: false
+            source: properties.echelle
+            description: Échelle cartographique de la feuille.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(MultiPolygon,4326)
+            source: geometry
+            description: Géométrie multipolygonale originale de la feuille en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - id
+        - columns:
+          - commune
+        - columns:
+          - commune
+          - prefixe
+          - section
+        - columns:
+          - geom
+          type: gist
+      prefixes_sections:
+        table: cad_prefixes_sections
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          id:
+            type: VARCHAR(8)
+            nullable: false
+            source: properties.id
+            description: Identifiant cadastral du préfixe, concaténation du code commune et du préfixe.
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: properties.prefixe
+            description: Préfixe cadastral.
+          geom:
+            type: geometry(Geometry,4326)
+            source: geometry
+            description: Géométrie cadastrale du préfixe, Polygon ou MultiPolygon, en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - id
+        - columns:
+          - commune
+          - prefixe
+        - columns:
+          - geom
+          type: gist
+      batiments:
+        table: cad_batiments
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          type:
+            type: VARCHAR(2)
+            nullable: false
+            source: properties.type
+            description: Type de bâtiment selon la nomenclature de la source cadastrale.
+          nom:
+            type: VARCHAR(38)
+            nullable: true
+            source: properties.nom
+            description: Nom éventuel du bâtiment ; renseigné pour une faible partie des objets.
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(MultiPolygon,4326)
+            source: geometry
+            description: Géométrie multipolygonale source, conservée sans réparation en Silver.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - commune
+        - columns:
+          - type
+        - columns:
+          - geom
+          type: gist
+      lieux_dits:
+        table: cad_lieux_dits
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          nom:
+            type: VARCHAR(89)
+            nullable: false
+            source: properties.nom
+            description: Nom du lieu-dit selon la source cadastrale. Les chaînes vides sont conservées.
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: properties.commune
+            description: Code INSEE de la commune de rattachement.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(Polygon,4326)
+            source: geometry
+            description: Géométrie polygonale source, conservée sans réparation en Silver, en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - commune
+        - columns:
+          - geom
+          type: gist
+      subdivisions_fiscales:
+        table: cad_subdivisions_fiscales
+        columns:
+          silver_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique unique de la ligne Silver.
+          execution_id:
+            type: UUID
+            nullable: false
+            source: execution_id
+            foreign_key:
+              schema: meta
+              table: ingestion_execution
+              column: execution_id
+            description: Identifiant de l'exécution d'ingestion Silver ayant chargé la ligne.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON source.
+          parcelle:
+            type: VARCHAR(14)
+            nullable: true
+            source: properties.parcelle
+            description: Identifiant cadastral de la parcelle associée, lorsqu'il est renseigné dans la source.
+          lettre:
+            type: VARCHAR(3)
+            nullable: true
+            source: properties.lettre
+            description: Lettre ou code de subdivision fiscale, lorsqu'il est renseigné dans la source.
+          created:
+            type: DATE
+            nullable: false
+            source: properties.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: false
+            source: properties.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(Polygon,4326)
+            source: geometry
+            description: Géométrie polygonale source, conservée sans réparation en Silver, en SRID 4326.
+          loaded_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage du chargement de la ligne dans Silver.
+        constraints:
+          unique:
+          - - execution_id
+            - source_row_number
+        indexes:
+        - columns:
+          - execution_id
+        - columns:
+          - parcelle
+        - columns:
+          - lettre
+        - columns:
+          - geom
+          type: gist
+  gold:
+    schema: gold
+    tables:      
+
+      
+      prefixes_sections:
+        enabled: true
+        source_layer: prefixes_sections
+        loader: geometry
+        load_order: 30
+        depends_on:
+          - communes
+        table: cad_prefixe_section
+        description: Référentiel Gold des préfixes cadastraux. Une ligne représente un préfixe dans un snapshot donné.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+
+          id:
+            type: VARCHAR(8)
+            nullable: false
+            source: silver.id
+
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.commune
+
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: silver.prefixe
+
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie polygonale normalisée en MultiPolygon valide, SRID 4326.
+
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - id
+          checks:
+            - name: ck_cad_prefixe_section_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_prefixe_section_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_prefixe_section_source_row_number
+              expression: source_row_number > 0
+
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - commune
+
+
+
+      sections:
+        enabled: true
+        source_layer: sections
+        loader: geometry
+        load_order: 20
+        depends_on:
+          - communes
+        table: cad_section
+        description: Référentiel Gold des sections cadastrales. Une ligne représente une section dans un snapshot donné.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+
+          id:
+            type: VARCHAR(10)
+            nullable: false
+            source: silver.id
+
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.commune
+
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: silver.prefixe
+
+          code:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.code
+
+          created:
+            type: DATE
+            nullable: false
+            source: silver.created
+
+          updated:
+            type: DATE
+            nullable: false
+            source: silver.updated
+
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie multipolygonale de la section, normalisée et valide en SRID 4326.
+
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - id
+          checks:
+            - name: ck_cad_section_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_section_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_section_source_row_number
+              expression: source_row_number > 0
+
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - commune
+    
+      parcelles:
+        enabled: true
+        source_layer: parcelles
+        loader: geometry
+        load_order: 40
+        table: cad_parcelle
+        description: Référentiel Gold des parcelles cadastrales. Une ligne représente une parcelle métier dans un
+          snapshot donné. Les géométries sont normalisées en MultiPolygon valide, en SRID 4326. Les snapshots permettent
+          de construire une nouvelle version sans remplacer le snapshot actuellement publié.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+            description: Identifiant du snapshot Gold auquel appartient la parcelle. Permet de conserver plusieurs
+              versions historisées du référentiel.
+          id:
+            type: VARCHAR
+            nullable: false
+            source: silver.id
+            description: Identifiant cadastral métier de la parcelle. Identifiant stable issu de la source, distinct
+              de l'identifiant technique Silver.
+          commune:
+            type: VARCHAR
+            nullable: true
+            source: silver.commune
+            description: Code INSEE de la commune de rattachement.
+          prefixe:
+            type: VARCHAR
+            nullable: true
+            source: silver.prefixe
+            description: Préfixe cadastral de la parcelle.
+          section:
+            type: VARCHAR
+            nullable: true
+            source: silver.section
+            description: Code de section cadastrale.
+          numero:
+            type: VARCHAR
+            nullable: true
+            source: silver.numero
+            description: Numéro cadastral de la parcelle.
+          contenance:
+            type: INTEGER
+            nullable: true
+            source: silver.contenance
+            description: Contenance cadastrale déclarée, en mètres carrés.
+          arpente:
+            type: BOOLEAN
+            nullable: true
+            source: silver.arpente
+            description: Indique si la parcelle est arpentée selon la source.
+          created:
+            type: DATE
+            nullable: true
+            source: silver.created
+            description: Date de création de l'objet dans les données sources.
+          updated:
+            type: DATE
+            nullable: true
+            source: silver.updated
+            description: Date de dernière mise à jour de l'objet dans les données sources.
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie surfacique normalisée en MultiPolygon, SRID 4326. Les Polygon sont convertis
+              en MultiPolygon. Les géométries invalides sont réparées avec ST_MakeValid puis limitées à leurs composantes
+              polygonales. Les géométries finales doivent être valides et non vides.
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            description: Indique si la géométrie source était invalide et a nécessité une réparation lors de sa
+              normalisation pour Gold.
+            transformation: geometry_was_repaired
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            description: Motif d'invalidité renvoyé par ST_IsValidReason sur la géométrie Silver d'origine. NULL
+              lorsque la géométrie source était valide.
+            transformation: source_geometry_validity_reason
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+            description: Identifiant technique de la ligne Silver utilisée pour construire cette parcelle Gold.
+              Assure la traçabilité vers la donnée source structurée.
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+            description: Numéro ordinal de la feature dans le fichier GeoJSON d'origine. Permet de retrouver la
+              position de la donnée dans le flux source.
+        constraints:
+          primary_key:
+          - - snapshot_id
+            - id
+          checks:
+          - name: ck_cad_parcelle_geom_valid
+            expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+          - name: ck_cad_parcelle_contenance
+            expression: contenance IS NULL OR contenance >= 0
+          - name: ck_cad_parcelle_source_silver_id
+            expression: source_silver_id > 0
+          - name: ck_cad_parcelle_source_row_number
+            expression: source_row_number > 0
+        indexes:
+        - columns:
+          - geom
+          type: gist
+        - columns:
+          - commune
+        - columns:
+          - commune
+          - prefixe
+          - section
+        - columns:
+          - source_silver_id
+      communes:
+        enabled: true
+        source_layer: communes
+        loader: relational
+        load_order: 10
+        table: cad_communes
+        description: Référentiel Gold des communes cadastrales. Une ligne représente une commune dans un snapshot
+          donné. Le code INSEE constitue l'identifiant métier dans le périmètre du snapshot.
+        columns:
+          commune_id:
+            type: BIGINT
+            generation: identity
+            primary_key: true
+            description: Identifiant technique généré par PostgreSQL. Il n'est pas fourni par la source Silver.
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+            description: Identifiant du snapshot Gold auquel appartient la commune.
+          code_insee:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.id
+            description: Code INSEE de la commune, issu de l'identifiant de la commune dans la couche Silver cadastrale.
+          id_ban_commune:
+            type: VARCHAR
+            nullable: true
+            description: Identifiant BAN de la commune. Non alimenté par la couche Silver cadastrale actuelle ;
+              reste NULL en l'absence d'une règle de rapprochement BAN validée.
+          nom_commune:
+            type: VARCHAR(30)
+            nullable: true
+            source: silver.nom
+            description: Nom de la commune issu de la source cadastrale.
+          created_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage de création de la ligne Gold, défini par PostgreSQL.
+          updated_at:
+            type: TIMESTAMPTZ
+            nullable: false
+            default: CURRENT_TIMESTAMP
+            description: Horodatage initial de mise à jour de la ligne Gold, défini par PostgreSQL à l'insertion
+              du snapshot.
+        constraints:
+          primary_key:
+          - - commune_id
+          unique:
+          - - snapshot_id
+            - code_insee
+
+      feuilles:
+        enabled: true
+        source_layer: feuilles
+        loader: geometry
+        load_order: 50
+        depends_on:
+          - communes
+        table: cad_feuille
+        description: Référentiel Gold des feuilles cadastrales. Une ligne représente une feuille dans un snapshot donné.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+          id:
+            type: VARCHAR(12)
+            nullable: false
+            source: silver.id
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.commune
+          prefixe:
+            type: VARCHAR(3)
+            nullable: false
+            source: silver.prefixe
+          section:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.section
+          numero:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.numero
+          qualite:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.qualite
+          mode_confection:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.mode_confection
+          echelle:
+            type: INTEGER
+            nullable: false
+            source: silver.echelle
+          created:
+            type: DATE
+            nullable: false
+            source: silver.created
+          updated:
+            type: DATE
+            nullable: false
+            source: silver.updated
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie multipolygonale de la feuille, normalisée et valide en SRID 4326.
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - id
+          unique:
+            - - snapshot_id
+              - source_silver_id
+          checks:
+            - name: ck_cad_feuille_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_feuille_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_feuille_source_row_number
+              expression: source_row_number > 0
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - commune
+          - columns:
+              - snapshot_id
+              - commune
+              - prefixe
+              - section
+
+      batiments:
+        enabled: true
+        source_layer: batiments
+        loader: geometry
+        load_order: 60
+        depends_on:
+          - communes
+        table: cad_batiment
+        description: Référentiel Gold des bâtiments cadastraux. Une ligne représente un bâtiment dans un snapshot donné.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+          type:
+            type: VARCHAR(2)
+            nullable: false
+            source: silver.type
+          nom:
+            type: VARCHAR(38)
+            nullable: true
+            source: silver.nom
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.commune
+          created:
+            type: DATE
+            nullable: false
+            source: silver.created
+          updated:
+            type: DATE
+            nullable: false
+            source: silver.updated
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie multipolygonale du bâtiment, normalisée et valide en SRID 4326.
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - source_silver_id
+          checks:
+            - name: ck_cad_batiment_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_batiment_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_batiment_source_row_number
+              expression: source_row_number > 0
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - commune
+          - columns:
+              - snapshot_id
+              - type
+
+      lieux_dits:
+        enabled: true
+        source_layer: lieux_dits
+        loader: geometry
+        load_order: 70
+        depends_on:
+          - communes
+        table: cad_lieu_dit
+        description: Référentiel Gold des lieux-dits cadastraux. Les noms vides présents dans la source sont conservés.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+          nom:
+            type: VARCHAR(89)
+            nullable: false
+            source: silver.nom
+          commune:
+            type: VARCHAR(5)
+            nullable: false
+            source: silver.commune
+          created:
+            type: DATE
+            nullable: false
+            source: silver.created
+          updated:
+            type: DATE
+            nullable: false
+            source: silver.updated
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie polygonale du lieu-dit, normalisée en MultiPolygon valide en SRID 4326.
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - source_silver_id
+          checks:
+            - name: ck_cad_lieu_dit_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_lieu_dit_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_lieu_dit_source_row_number
+              expression: source_row_number > 0
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - commune
+
+      subdivisions_fiscales:
+        enabled: true
+        source_layer: subdivisions_fiscales
+        loader: geometry
+        load_order: 80
+        depends_on:
+          - parcelles
+        table: cad_subdivision_fiscale
+        description: Référentiel Gold des subdivisions fiscales. La référence à la parcelle est nullable conformément à la source.
+        columns:
+          snapshot_id:
+            type: UUID
+            nullable: false
+            source: snapshot_id
+            foreign_key:
+              schema: meta
+              table: gold_snapshot
+              column: snapshot_id
+          parcelle:
+            type: VARCHAR(14)
+            nullable: true
+            source: silver.parcelle
+          lettre:
+            type: VARCHAR(3)
+            nullable: true
+            source: silver.lettre
+          created:
+            type: DATE
+            nullable: false
+            source: silver.created
+          updated:
+            type: DATE
+            nullable: false
+            source: silver.updated
+          geom:
+            type: geometry(MultiPolygon,4326)
+            nullable: false
+            source: silver.geom
+            transformation: normalize_polygonal_geometry
+            description: Géométrie polygonale de la subdivision fiscale, normalisée en MultiPolygon valide en SRID 4326.
+          geometry_was_repaired:
+            type: BOOLEAN
+            nullable: false
+            default: false
+            transformation: geometry_was_repaired
+          geometry_validity_reason:
+            type: TEXT
+            nullable: true
+            transformation: source_geometry_validity_reason
+          source_silver_id:
+            type: BIGINT
+            nullable: false
+            source: silver.silver_id
+          source_row_number:
+            type: BIGINT
+            nullable: false
+            source: silver.source_row_number
+        constraints:
+          primary_key:
+            - - snapshot_id
+              - source_silver_id
+          checks:
+            - name: ck_cad_subdivision_fiscale_geom_valid
+              expression: ST_IsValid(geom) AND NOT ST_IsEmpty(geom)
+            - name: ck_cad_subdivision_fiscale_source_silver_id
+              expression: source_silver_id > 0
+            - name: ck_cad_subdivision_fiscale_source_row_number
+              expression: source_row_number > 0
+        indexes:
+          - columns:
+              - geom
+            type: gist
+          - columns:
+              - snapshot_id
+              - parcelle
+          - columns:
+              - snapshot_id
+              - lettre
+
+loading:
+  strategy: full_snapshot
+  transaction: true
+  snapshot:
+    enabled: true
+    metadata_table: meta.gold_snapshot
+    source_table: meta.gold_snapshot_source
+    object_table: meta.gold_snapshot_object
+    control_table: meta.gold_snapshot_control
+    initial_status: BUILDING
+    ready_status: READY
+    published_status: ACTIVE
+    retired_status: RETIRED
+    failed_status: FAILED
+    retain_active_snapshot: true
+    publication_mode: atomic_pointer_switch
+    require_all_enabled_objects: true
+    domain_name: cadastre
+    publication_name: referentiel_cadastral
+    definition_version: cadastre-gold-v4

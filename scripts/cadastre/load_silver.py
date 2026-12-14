@@ -24,7 +24,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.common.config_loader import load_yaml
+from scripts.common.ingestion_contract import (
+    IngestionContract,
+    load_ingestion_contract,
+)
 from scripts.common.database import get_connection
 from scripts.common.paths import CADASTRE_INGESTION_CONFIG
 from scripts.cadastre import metadata
@@ -43,19 +46,20 @@ logger = logging.getLogger("cadastre-silver-loader")
 # CONFIGURATION
 # ==================================================
 
-def load_configuration() -> dict[str, Any]:
-    return load_yaml(CADASTRE_INGESTION_CONFIG)
+def load_configuration() -> IngestionContract:
+    """Charge le contrat Cadastre via l’adaptateur commun."""
+    return load_ingestion_contract(CADASTRE_INGESTION_CONFIG)
 
 
 def get_layer_config(
-    config: dict[str, Any],
+    config: IngestionContract,
     layer_name: str,
 ) -> dict[str, Any]:
-
+    """Retourne les déclarations source et Silver d’une couche Cadastre."""
     try:
-        layer = config["dataset"]["layers"][layer_name]
-        table = config["storage"]["silver"]["tables"][layer_name]
-        silver = config["storage"]["silver"]
+        layer = config.layers[layer_name]
+        silver = config.silver
+        table = config.silver_tables[layer_name]
 
     except (KeyError, TypeError) as exc:
         raise ValueError(
@@ -327,7 +331,7 @@ def convert_feature(
 # ==================================================
 
 def build_insert_query(
-    config: dict[str, Any],
+    config: IngestionContract,
     layer_name: str,
 ) -> tuple[sql.Composed, list[str]]:
 
@@ -378,7 +382,7 @@ def build_insert_query(
 
 def process_geojson(
     path: Path,
-    config: dict[str, Any],
+    config: IngestionContract,
     layer_name: str,
     execution_id: uuid.UUID | None,
     cursor: Any = None,

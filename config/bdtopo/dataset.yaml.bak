@@ -1,0 +1,3946 @@
+contract:
+  name: dataset
+  version: '2.0'
+dataset:
+  id: ign_bdtopo_3_5
+  domain: bdtopo
+  name: BD TOPO - IGN version 3.5
+  provider:
+    name: IGN
+    organization: Institut national de l'information géographique et forestière
+    source_name: ign_bdtopo
+    base_url: https://data.geopf.fr/telechargement/download/BDTOPO
+  product:
+    name: BD TOPO
+    edition: '3.5'
+    vintage_policy: configured
+    configured_vintage: '2026-09-15'
+  source_model:
+    container: files
+    encoding: utf-8
+    geometry_column: geometrie
+    geometry_policy:
+      silver: preserve_source_geometry_without_reprojection_or_repair
+      preserve_source_crs: true
+      preserve_z: true
+      preserve_m: true
+      repair_geometry: false
+    files:
+      bdtopo_gpkg:
+        format: geopackage
+        media_type: application/geopackage+sqlite3
+        compression: none
+        filename_pattern: null
+        note: Le nom du GeoPackage est fourni par la ressource IGN acquise ; ne pas déduire un motif générique avant
+          validation de la règle de nommage.
+  identifiers:
+    technical_identifier: fid
+    technical_identifier_description: Identifiant technique de la feature dans la couche GeoPackage ; distinct de
+      l'identifiant métier cleabs.
+  layers:
+    batiment:
+      file_ref: bdtopo_gpkg
+      source_layer: batiment
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        usage_1:
+          type: string
+          source_type: TEXT
+        usage_2:
+          type: string
+          source_type: TEXT
+        construction_legere:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        nombre_de_logements:
+          type: integer
+          source_type: MEDIUMINT
+        nombre_d_etages:
+          type: integer
+          source_type: MEDIUMINT
+        materiaux_des_murs:
+          type: string
+          source_type: TEXT
+        materiaux_de_la_toiture:
+          type: string
+          source_type: TEXT
+        hauteur:
+          type: number
+          source_type: REAL
+        altitude_minimale_sol:
+          type: number
+          source_type: REAL
+        altitude_minimale_toit:
+          type: number
+          source_type: REAL
+        altitude_maximale_toit:
+          type: number
+          source_type: REAL
+        altitude_maximale_sol:
+          type: number
+          source_type: REAL
+        origine_du_batiment:
+          type: string
+          source_type: TEXT
+        appariement_fichiers_fonciers:
+          type: string
+          source_type: TEXT
+        identifiants_rnb:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique sur les 958488 lignes.
+      - has_z=1 dans les métadonnées de couche ; vérifier la présence effective des Z feature par feature avant
+        de fixer les contraintes de stockage.
+      - usage_1 et usage_2 ne définissent pas une priorité entre les deux usages.
+    batiment_rnb_lien_bdtopo:
+      file_ref: bdtopo_gpkg
+      source_layer: batiment_rnb_lien_bdtopo
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        identifiant_rnb:
+          type: string
+          source_type: TEXT
+        liens_vers_batiment:
+          type: string
+          source_type: TEXT
+        informations_rnb:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs et identifiant_rnb observés uniques.
+      - liens_vers_batiment contient des identifiants BD TOPO concaténés par '/'.
+      - Relation RNB/bâtiments non 1:1 ; ne pas imposer de contrainte d'unicité sur l'association.
+      - informations_rnb contient une structure JSON décrite par la documentation.
+    adresse_ban:
+      file_ref: bdtopo_gpkg
+      source_layer: adresse_ban
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        numero:
+          type: integer
+          source_type: MEDIUMINT
+        suffixe:
+          type: string
+          source_type: TEXT
+        identifiant_voie:
+          type: string
+          source_type: TEXT
+        nom_voie:
+          type: string
+          source_type: TEXT
+        insee_commune:
+          type: string
+          source_type: TEXT
+        nom_commune:
+          type: string
+          source_type: TEXT
+        insee_commune_deleguee:
+          type: string
+          source_type: TEXT
+        nom_commune_deleguee:
+          type: string
+          source_type: TEXT
+        type_position:
+          type: string
+          source_type: TEXT
+        lieu_dit:
+          type: string
+          source_type: TEXT
+        source_adresse:
+          type: string
+          source_type: TEXT
+        certification_commune:
+          type: boolean
+          source_type: BOOLEAN
+        parcelles_cadastrales:
+          type: string
+          source_type: TEXT
+        identifiant_adresse:
+          type: string
+          source_type: TEXT
+        cle_d_interoperabilite:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique.
+      - identifiant_adresse et cle_d_interoperabilite ne sont pas uniques dans l'extrait.
+      - Les dates date_d_apparition et date_de_confirmation sont entièrement NULL dans cet extrait.
+      - parcelles_cadastrales utilise le séparateur '|'.
+      - Géométrie 2D ; adresse issue de la BAN selon la documentation.
+    lien_adresse_vers_bdtopo:
+      file_ref: bdtopo_gpkg
+      source_layer: lien_adresse_vers_bdtopo
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        identifiant_adresse:
+          type: string
+          source_type: TEXT
+        cle_d_interoperabilite:
+          type: string
+          source_type: TEXT
+        numero:
+          type: integer
+          source_type: MEDIUMINT
+        suffixe:
+          type: string
+          source_type: TEXT
+        nom_voie:
+          type: string
+          source_type: TEXT
+        insee_commune:
+          type: string
+          source_type: TEXT
+        nom_commune:
+          type: string
+          source_type: TEXT
+        type_position:
+          type: string
+          source_type: TEXT
+        lieu_dit:
+          type: string
+          source_type: TEXT
+        cote:
+          type: string
+          source_type: TEXT
+        type_lien:
+          type: string
+          source_type: TEXT
+        lien_vers_objet_support:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique.
+      - identifiant_adresse, cle_d_interoperabilite et lien_vers_objet_support sont réutilisés ; ne pas les déclarer
+        uniques.
+      - lien_vers_objet_support référence un objet support BD TOPO par cleabs.
+      - 137 lignes ne correspondent à aucune des deux clés BAN testées ; conserver ce constat comme anomalie de
+        contrôle, sans correction à ce stade.
+    zone_d_activite_ou_d_interet:
+      file_ref: bdtopo_gpkg
+      source_layer: zone_d_activite_ou_d_interet
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        categorie:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        commune:
+          type: string
+          source_type: TEXT
+        adresse_postale:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        nom_commercial:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique.
+      - toponyme et statut_du_toponyme sont renseignés ensemble dans les lignes observées où le toponyme est présent.
+      - fictif doit être conservé sans filtrage géométrique automatique.
+    zone_d_habitation:
+      file_ref: bdtopo_gpkg
+      source_layer: zone_d_habitation
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique.
+      - 91.56 % des objets sont fictifs dans l'extrait ; une géométrie fictive peut être arbitraire et ne doit pas
+        être interprétée comme une emprise réelle.
+      - Ne pas déduire une règle métier obligatoire entre fictif et méthode d'acquisition à partir de la seule distribution
+        observée.
+    lieu_dit_non_habite:
+      file_ref: bdtopo_gpkg
+      source_layer: lieu_dit_non_habite
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - cleabs observée unique.
+      - 'Géométrie ponctuelle 2D : ne pas interpréter comme une limite de lieu-dit.'
+      - sources et identifiants_sources sont entièrement NULL dans cet extrait.
+    toponymie:
+      file_ref: bdtopo_gpkg
+      source_layer: toponymie
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        classe_de_l_objet:
+          type: string
+          source_type: TEXT
+        nature_de_l_objet:
+          type: string
+          source_type: TEXT
+        nature_detaillee_de_l_objet:
+          type: string
+          source_type: TEXT
+        graphie_du_toponyme:
+          type: string
+          source_type: TEXT
+        source_du_toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        date_du_toponyme:
+          type: date
+          source_type: DATE
+        langue_du_toponyme:
+          type: string
+          source_type: TEXT
+        cleabs_de_l_objet:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+      notes:
+      - 37 272 références d'objets distinctes pour 41 467 graphies ; relation 1:N.
+      - cleabs_de_l_objet n'est pas unique.
+      - Rattachement déterminé par classe_de_l_objet et cleabs_de_l_objet.
+      - 'Mapping validé : Voie ferrée -> voie_ferree_nommee.'
+      - Une référence Cours d'eau demeure non retrouvée dans les couches candidates testées ; ne pas imposer de
+        FK stricte à ce stade.
+      - langue_du_toponyme est entièrement NULL dans cet extrait.
+    commune:
+      file_ref: bdtopo_gpkg
+      source_layer: commune
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_insee_du_canton:
+          type: string
+          source_type: TEXT
+        code_insee_de_l_arrondissement:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_collectivite_terr:
+          type: string
+          source_type: TEXT
+        code_insee_du_departement:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_region:
+          type: string
+          source_type: TEXT
+        population:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        superficie_cadastrale:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        code_postal:
+          type: string
+          source_type: TEXT
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        chef_lieu_d_arrondissement:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        chef_lieu_de_collectivite_terr:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        chef_lieu_de_departement:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        chef_lieu_de_region:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        capitale_d_etat:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        date_du_recensement:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        organisme_recenseur:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        code_siren:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        codes_siren_des_epci:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        lien_vers_chef_lieu:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        liens_vers_autorite_administrative:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - 463 communes dans l'emprise de livraison ; les codes départementaux observés couvrent 34, 81 et 11.
+      - 'Relations code-level vérifiées : département, région, arrondissement, collectivité et EPCI sans manque.'
+      - 3 codes cantonaux de communes ne trouvent pas de correspondance dans la couche canton ; conserver sans FK
+        stricte.
+      - Les noms physiques tronqués dans le GeoPackage sont conservés tels qu'observés.
+    canton:
+      file_ref: bdtopo_gpkg
+      source_layer: canton
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        numero_du_canton:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_insee_du_departement:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_region:
+          type: string
+          source_type: TEXT
+        composition_du_canton:
+          type: string
+          source_type: TEXT
+        codes_insee_des_arrondissements:
+          type: string
+          source_type: TEXT
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - code_insee et numero_du_canton à conserver comme texte (zéros initiaux possibles).
+      - composition_du_canton montre que les relations canton/commune ne sont pas nécessairement 1:1.
+      - La jointure commune -> canton présente 3 codes non résolus dans cet extrait.
+    commune_associee_ou_deleguee:
+      file_ref: bdtopo_gpkg
+      source_layer: commune_associee_ou_deleguee
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_commune_de_rattach:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        code_siren:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        code_postal:
+          type: string
+          source_type: TEXT
+        lien_vers_chef_lieu:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        liens_vers_autorite_administrative:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+        population:
+          type: unknown
+          source_type: null
+          type_status: not_declared_in_source_inventory
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - 4 objets observés, tous de nature Commune déléguée.
+      - code_siren est NULL pour les 4 objets dans cette livraison.
+    arrondissement:
+      file_ref: bdtopo_gpkg
+      source_layer: arrondissement
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_insee_de_l_arrondissement:
+          type: string
+          source_type: TEXT
+        numero_de_l_arrondissement:
+          type: string
+          source_type: TEXT
+        code_insee_du_departement:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_region:
+          type: string
+          source_type: TEXT
+        liens_vers_autorite_administrative:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Les 463 communes se rapprochent des 9 codes d'arrondissement observés sans manque.
+    epci:
+      file_ref: bdtopo_gpkg
+      source_layer: epci
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_siren:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        codes_insee_des_communes_membres:
+          type: string
+          source_type: TEXT
+        codes_insee_des_departements_membres:
+          type: string
+          source_type: TEXT
+        liens_vers_autorite_administrative:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - code_siren et cleabs observés uniques.
+      - Les 463 communes sont rattachées à 31 EPCI sans code SIREN non résolu.
+      - codes_insee_des_departements_membres est NULL pour les 31 objets dans cette livraison.
+    departement:
+      file_ref: bdtopo_gpkg
+      source_layer: departement
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_region:
+          type: string
+          source_type: TEXT
+        code_siren:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        liens_vers_autorite_administrative:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - '5 départements limitrophes présents : 11, 12, 30, 34 et 81.'
+    region:
+      file_ref: bdtopo_gpkg
+      source_layer: region
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_siren:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        liens_vers_autorite_administrative:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - 'Un objet observé : Occitanie, code INSEE 76.'
+    collectivite_territoriale:
+      file_ref: bdtopo_gpkg
+      source_layer: collectivite_territoriale
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nom_officiel:
+          type: string
+          source_type: TEXT
+        code_insee:
+          type: string
+          source_type: TEXT
+        code_insee_de_la_region:
+          type: string
+          source_type: TEXT
+        code_siren:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        liens_vers_autorite_administrative:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - 5 objets observés, codes INSEE suffixés D ; ne pas assimiler à des communes/départements ordinaires.
+      - Rapprochement des 463 communes vers les 5 collectivités sans manque.
+    voie_nommee:
+      file_ref: bdtopo_gpkg
+      source_layer: voie_nommee
+      geometry:
+        type: MultiLineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        nom_voie_ban:
+          type: string
+          source_type: TEXT
+        insee_commune:
+          type: string
+          source_type: TEXT
+        nom_commune:
+          type: string
+          source_type: TEXT
+        source_voie_ban:
+          type: string
+          source_type: TEXT
+        nom_collaboratif:
+          type: string
+          source_type: TEXT
+        type_voie:
+          type: string
+          source_type: TEXT
+        mot_directeur:
+          type: string
+          source_type: TEXT
+        lieux_dits_ban:
+          type: string
+          source_type: TEXT
+        liens_vers_supports:
+          type: string
+          source_type: TEXT
+        insee_communes_deleguees_ban:
+          type: string
+          source_type: TEXT
+        noms_communes_deleguees_ban:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        nom_normalise:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - liens_vers_supports contient des références de tronçons, notamment TRONROUT, séparées par '/'.
+      - 'Audit TRONROUT : 173 662 références, 172 441 résolues, 1 221 non résolues ; pas de FK stricte à ce stade.'
+      - identifiant_voie_ban et autres attributs de rapprochement ne sont pas à déclarer uniques sans règle IGN.
+    troncon_de_route:
+      file_ref: bdtopo_gpkg
+      source_layer: troncon_de_route
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nom_collaboratif_gauche:
+          type: string
+          source_type: TEXT
+        nom_collaboratif_droite:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        position_par_rapport_au_sol:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        nombre_de_voies:
+          type: integer
+          source_type: MEDIUMINT
+        largeur_de_chaussee:
+          type: number
+          source_type: REAL
+        itineraire_vert:
+          type: boolean
+          source_type: BOOLEAN
+        prive:
+          type: boolean
+          source_type: BOOLEAN
+        sens_de_circulation:
+          type: string
+          source_type: TEXT
+        reserve_aux_bus:
+          type: string
+          source_type: TEXT
+        urbain:
+          type: boolean
+          source_type: BOOLEAN
+        vitesse_moyenne_vl:
+          type: integer
+          source_type: MEDIUMINT
+        acces_vehicule_leger:
+          type: string
+          source_type: TEXT
+        acces_pieton:
+          type: string
+          source_type: TEXT
+        periode_de_fermeture:
+          type: string
+          source_type: TEXT
+        nature_de_la_restriction:
+          type: string
+          source_type: TEXT
+        restriction_de_hauteur:
+          type: number
+          source_type: REAL
+        restriction_de_poids_total:
+          type: number
+          source_type: REAL
+        restriction_de_poids_par_essieu:
+          type: number
+          source_type: REAL
+        restriction_de_largeur:
+          type: number
+          source_type: REAL
+        restriction_de_longueur:
+          type: number
+          source_type: REAL
+        matieres_dangereuses_interdites:
+          type: boolean
+          source_type: BOOLEAN
+        borne_debut_gauche:
+          type: string
+          source_type: TEXT
+        borne_debut_droite:
+          type: string
+          source_type: TEXT
+        borne_fin_gauche:
+          type: string
+          source_type: TEXT
+        borne_fin_droite:
+          type: string
+          source_type: TEXT
+        insee_commune_gauche:
+          type: string
+          source_type: TEXT
+        insee_commune_droite:
+          type: string
+          source_type: TEXT
+        alias_gauche:
+          type: string
+          source_type: TEXT
+        alias_droit:
+          type: string
+          source_type: TEXT
+        date_de_mise_en_service:
+          type: date
+          source_type: DATE
+        liens_vers_route_nommee:
+          type: string
+          source_type: TEXT
+        liens_vers_itineraire_autre:
+          type: string
+          source_type: TEXT
+        cpx_numero:
+          type: string
+          source_type: TEXT
+        cpx_numero_route_europeenne:
+          type: string
+          source_type: TEXT
+        cpx_classement_administratif:
+          type: string
+          source_type: TEXT
+        cpx_gestionnaire:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_route_nommee:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_itineraire_cyclable:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_voie_verte:
+          type: string
+          source_type: TEXT
+        cpx_nature_itineraire_autre:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_itineraire_autre:
+          type: string
+          source_type: TEXT
+        delestage:
+          type: boolean
+          source_type: BOOLEAN
+        source_voie_ban_gauche:
+          type: string
+          source_type: TEXT
+        source_voie_ban_droite:
+          type: string
+          source_type: TEXT
+        nom_voie_ban_gauche:
+          type: string
+          source_type: TEXT
+        nom_voie_ban_droite:
+          type: string
+          source_type: TEXT
+        lieux_dits_ban_gauche:
+          type: string
+          source_type: TEXT
+        lieux_dits_ban_droite:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban_gauche:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban_droite:
+          type: string
+          source_type: TEXT
+        sens_amenagement_cyclable_gauche:
+          type: string
+          source_type: TEXT
+        sens_amenagement_cyclable_droit:
+          type: string
+          source_type: TEXT
+        amenagement_cyclable_gauche:
+          type: string
+          source_type: TEXT
+        amenagement_cyclable_droit:
+          type: string
+          source_type: TEXT
+        aire_de_retournement_dfci:
+          type: string
+          source_type: TEXT
+        gabarit_dfci:
+          type: string
+          source_type: TEXT
+        impasse_dfci:
+          type: boolean
+          source_type: BOOLEAN
+        nature_detaillee_dfci:
+          type: string
+          source_type: TEXT
+        ouvrage_d_art_limitant_dfci:
+          type: boolean
+          source_type: BOOLEAN
+        pente_maximale_dfci:
+          type: integer
+          source_type: MEDIUMINT
+        piste_dfci:
+          type: boolean
+          source_type: BOOLEAN
+        piste_dfci_debroussaillee:
+          type: boolean
+          source_type: BOOLEAN
+        piste_dfci_fosses:
+          type: string
+          source_type: TEXT
+        sens_de_circulation_dfci:
+          type: string
+          source_type: TEXT
+        tout_terrain_dfci:
+          type: boolean
+          source_type: BOOLEAN
+        vitesse_moyenne_dfci:
+          type: integer
+          source_type: MEDIUMINT
+        zone_de_croisement_dfci:
+          type: string
+          source_type: TEXT
+        categorie_dfci:
+          type: string
+          source_type: TEXT
+        vitesse_collaborative:
+          type: integer
+          source_type: MEDIUMINT
+        id_ban_odonyme_droite:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme_gauche:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - 'Schéma physique complet récupéré depuis PRAGMA table_info : 88 colonnes, dont fid et geometrie.'
+      - fid est la clé primaire technique GeoPackage ; cleabs est un identifiant métier distinct et ne devient pas
+        automatiquement une clé primaire Silver.
+      - Les colonnes attributaires observées sont nullable dans les métadonnées SQLite ; ne pas déduire de NOT NULL
+        métier.
+      - Les références vers itineraire_autre et route_nommee restent des liens source à analyser, sans clé étrangère
+        imposée.
+    route_numerotee_ou_nommee:
+      file_ref: bdtopo_gpkg
+      source_layer: route_numerotee_ou_nommee
+      geometry:
+        type: MultiLineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        type_de_route:
+          type: string
+          source_type: TEXT
+        numero:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        gestionnaire:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - numero doit rester de type texte (ex. D113E1, D12, D34E3).
+      - toponyme et statut_du_toponyme sont optionnels dans l'extrait.
+    troncon_hydrographique:
+      file_ref: bdtopo_gpkg
+      source_layer: troncon_hydrographique
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        code_du_pays:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        position_par_rapport_au_sol:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        mode_d_obtention_des_coordonnees:
+          type: string
+          source_type: TEXT
+        mode_d_obtention_de_l_altitude:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        persistance:
+          type: string
+          source_type: TEXT
+        fosse:
+          type: boolean
+          source_type: BOOLEAN
+        navigabilite:
+          type: boolean
+          source_type: BOOLEAN
+        salinite:
+          type: boolean
+          source_type: BOOLEAN
+        numero_d_ordre:
+          type: string
+          source_type: TEXT
+        strategie_de_classement:
+          type: string
+          source_type: TEXT
+        origine:
+          type: string
+          source_type: TEXT
+        perimetre_d_utilisation_ou_origine:
+          type: string
+          source_type: TEXT
+        sens_de_l_ecoulement:
+          type: string
+          source_type: TEXT
+        reseau_principal_coulant:
+          type: boolean
+          source_type: BOOLEAN
+        trace_connu:
+          type: boolean
+          source_type: BOOLEAN
+        classe_de_largeur:
+          type: string
+          source_type: TEXT
+        type_de_bras:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+        code_du_cours_d_eau_bdcarthage:
+          type: string
+          source_type: TEXT
+        inventaire_police_de_l_eau:
+          type: string
+          source_type: TEXT
+        identifiant_police_de_l_eau:
+          type: string
+          source_type: TEXT
+        liens_vers_cours_d_eau:
+          type: string
+          source_type: TEXT
+        lien_vers_noeud_hydrographique_ini:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        lien_vers_noeud_hydrographique_fin:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        liens_vers_surface_hydrographique:
+          type: string
+          source_type: TEXT
+        lien_vers_entite_de_transition:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        cpx_toponyme_de_cours_d_eau:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_d_entite_de_transition:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie LINESTRING avec Z déclaré dans les métadonnées ; préserver la dimension.
+      - Références vers nœuds hydrographiques initial/final, cours d'eau, surfaces hydrographiques et entités de
+        transition.
+      - Les champs de liens multiples restent des chaînes brutes ; aucune FK n'est définie.
+    noeud_hydrographique:
+      file_ref: bdtopo_gpkg
+      source_layer: noeud_hydrographique
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        code_du_pays:
+          type: string
+          source_type: TEXT
+        categorie:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        mode_d_obtention_des_coordonnees:
+          type: string
+          source_type: TEXT
+        mode_d_obtention_de_l_altitude:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+        liens_vers_cours_d_eau_amont:
+          type: string
+          source_type: TEXT
+        liens_vers_cours_d_eau_aval:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie POINT avec Z déclaré ; préserver la dimension.
+      - Liens vers les cours d'eau amont et aval ; cardinalités non figées.
+    surface_hydrographique:
+      file_ref: bdtopo_gpkg
+      source_layer: surface_hydrographique
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        code_du_pays:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        position_par_rapport_au_sol:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        mode_d_obtention_des_coordonnees:
+          type: string
+          source_type: TEXT
+        mode_d_obtention_de_l_altitude:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        persistance:
+          type: string
+          source_type: TEXT
+        salinite:
+          type: boolean
+          source_type: BOOLEAN
+        origine:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+        liens_vers_plan_d_eau:
+          type: string
+          source_type: TEXT
+        liens_vers_cours_d_eau:
+          type: string
+          source_type: TEXT
+        lien_vers_entite_de_transition:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        cpx_toponyme_de_plan_d_eau:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_de_cours_d_eau:
+          type: string
+          source_type: TEXT
+        cpx_toponyme_d_entite_de_transition:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie MULTIPOLYGON avec Z déclaré ; préserver la dimension.
+      - Références vers plans d'eau, cours d'eau et entités de transition ; cardinalités non figées.
+    plan_d_eau:
+      file_ref: bdtopo_gpkg
+      source_layer: plan_d_eau
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        influence_de_la_maree:
+          type: boolean
+          source_type: BOOLEAN
+        caractere_permanent:
+          type: boolean
+          source_type: BOOLEAN
+        altitude_moyenne:
+          type: number
+          source_type: REAL
+        referentiel_de_l_altitude_moyenne:
+          type: string
+          source_type: TEXT
+        mode_d_obtention_de_l_altitude_moy:
+          type: string
+          source_type: TEXT
+        precision_de_l_altitude_moyenne:
+          type: string
+          source_type: TEXT
+        hauteur_d_eau_maximale:
+          type: number
+          source_type: REAL
+        mode_d_obtention_de_la_hauteur:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie MULTIPOLYGON 2D ; les attributs altimétriques ne signifient pas que la géométrie porte un Z.
+      - Conserver les noms physiques tels qu'observés, dont mode_d_obtention_de_l_altitude_moy.
+      - precision_de_l_altitude_moyenne est physiquement de type TEXT dans cette livraison.
+    cours_d_eau:
+      file_ref: bdtopo_gpkg
+      source_layer: cours_d_eau
+      geometry:
+        type: MultiLineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        influence_de_la_maree:
+          type: boolean
+          source_type: BOOLEAN
+        caractere_permanent:
+          type: boolean
+          source_type: BOOLEAN
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie MULTILINESTRING 2D.
+      - Des références vers cette couche sont présentes dans troncon_hydrographique et surface_hydrographique.
+      - Ne pas supposer une relation 1:1 avec les tronçons.
+    detail_hydrographique:
+      file_ref: bdtopo_gpkg
+      source_layer: detail_hydrographique
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        persistance:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Géométrie POINT 2D en EPSG:2154.
+      - 'Exemples de nature observés : Perte, Source, Source captée, Fontaine ; liste non exhaustive.'
+      - Conserver séparément identifiant_voie_ban et id_ban_odonyme.
+    detail_orographique:
+      file_ref: bdtopo_gpkg
+      source_layer: detail_orographique
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    zone_de_vegetation:
+      file_ref: bdtopo_gpkg
+      source_layer: zone_de_vegetation
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        nature:
+          type: string
+          source_type: TEXT
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+      identifiers:
+        business_identifier: cleabs
+    haie:
+      file_ref: bdtopo_gpkg
+      source_layer: haie
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        hauteur:
+          type: integer
+          source_type: MEDIUMINT
+        largeur:
+          type: integer
+          source_type: MEDIUMINT
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    construction_lineaire:
+      file_ref: bdtopo_gpkg
+      source_layer: construction_lineaire
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    construction_ponctuelle:
+      file_ref: bdtopo_gpkg
+      source_layer: construction_ponctuelle
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        hauteur:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    construction_surfacique:
+      file_ref: bdtopo_gpkg
+      source_layer: construction_surfacique
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    foret_publique:
+      file_ref: bdtopo_gpkg
+      source_layer: foret_publique
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    parc_ou_reserve:
+      file_ref: bdtopo_gpkg
+      source_layer: parc_ou_reserve
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    equipement_de_transport:
+      file_ref: bdtopo_gpkg
+      source_layer: equipement_de_transport
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        nom_commercial:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        numero:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        adresse_postale:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    troncon_de_voie_ferree:
+      file_ref: bdtopo_gpkg
+      source_layer: troncon_de_voie_ferree
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        position_par_rapport_au_sol:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        electrifie:
+          type: boolean
+          source_type: BOOLEAN
+        largeur:
+          type: string
+          source_type: TEXT
+        nombre_de_voies:
+          type: integer
+          source_type: MEDIUMINT
+        usage:
+          type: string
+          source_type: TEXT
+        vitesse_maximale:
+          type: integer
+          source_type: MEDIUMINT
+        liens_vers_voie_ferree_nommee:
+          type: string
+          source_type: TEXT
+        cpx_toponyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    voie_ferree_nommee:
+      file_ref: bdtopo_gpkg
+      source_layer: voie_ferree_nommee
+      geometry:
+        type: MultiLineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    aerodrome:
+      file_ref: bdtopo_gpkg
+      source_layer: aerodrome
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        categorie:
+          type: string
+          source_type: TEXT
+        nature:
+          type: string
+          source_type: TEXT
+        usage:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        fictif:
+          type: boolean
+          source_type: BOOLEAN
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        altitude:
+          type: number
+          source_type: REAL
+        code_icao:
+          type: string
+          source_type: TEXT
+        code_iata:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    bassin_versant_topographique:
+      file_ref: bdtopo_gpkg
+      source_layer: bassin_versant_topographique
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        liens_vers_cours_d_eau_principal:
+          type: string
+          source_type: TEXT
+        code_bdcarthage:
+          type: string
+          source_type: TEXT
+        code_du_bassin_hydrographique:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+        origine:
+          type: string
+          source_type: TEXT
+        bassin_fluvial:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        mode_d_obtention_des_coordonnees:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        sources:
+          type: string
+          source_type: TEXT
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        libelle_du_bassin_hydrographique:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+      identifiers:
+        business_identifier: cleabs
+    canalisation:
+      file_ref: bdtopo_gpkg
+      source_layer: canalisation
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        position_par_rapport_au_sol:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    cimetiere:
+      file_ref: bdtopo_gpkg
+      source_layer: cimetiere
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    erp:
+      file_ref: bdtopo_gpkg
+      source_layer: erp
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        id_reference:
+          type: string
+          source_type: TEXT
+        categorie:
+          type: string
+          source_type: TEXT
+        type_principal:
+          type: string
+          source_type: TEXT
+        types_secondaires:
+          type: string
+          source_type: TEXT
+        activite_principale:
+          type: string
+          source_type: TEXT
+        activites_secondaires:
+          type: string
+          source_type: TEXT
+        libelle:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        public:
+          type: boolean
+          source_type: BOOLEAN
+        ouvert:
+          type: boolean
+          source_type: BOOLEAN
+        capacite_d_accueil_du_public:
+          type: integer
+          source_type: MEDIUMINT
+        capacite_d_hebergement:
+          type: integer
+          source_type: MEDIUMINT
+        origine_de_la_geometrie:
+          type: string
+          source_type: TEXT
+        type_de_localisation:
+          type: string
+          source_type: TEXT
+        validation_ign:
+          type: boolean
+          source_type: BOOLEAN
+        insee_commune:
+          type: string
+          source_type: TEXT
+        numero_siret:
+          type: string
+          source_type: TEXT
+        adresse_numero:
+          type: string
+          source_type: TEXT
+        adresse_indice_de_repetition:
+          type: string
+          source_type: TEXT
+        adresse_designation_de_l_entree:
+          type: string
+          source_type: TEXT
+        adresse_nom_1:
+          type: string
+          source_type: TEXT
+        adresse_nom_2:
+          type: string
+          source_type: TEXT
+        code_postal:
+          type: string
+          source_type: TEXT
+        liens_vers_batiment:
+          type: string
+          source_type: TEXT
+        liens_vers_enceinte:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    ligne_electrique:
+      file_ref: bdtopo_gpkg
+      source_layer: ligne_electrique
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        voltage:
+          type: string
+          source_type: TEXT
+        gestionnaire:
+          type: string
+          source_type: TEXT
+        siren_gestionnaire:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    ligne_orographique:
+      file_ref: bdtopo_gpkg
+      source_layer: ligne_orographique
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    limite_terre_mer:
+      file_ref: bdtopo_gpkg
+      source_layer: limite_terre_mer
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_hydrographique:
+          type: string
+          source_type: TEXT
+        code_du_pays:
+          type: string
+          source_type: TEXT
+        type_de_limite:
+          type: string
+          source_type: TEXT
+        niveau:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        mode_d_obtention_des_coordonnees:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        origine:
+          type: string
+          source_type: TEXT
+        commentaire_sur_l_objet_hydro:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    non_communication:
+      file_ref: bdtopo_gpkg
+      source_layer: non_communication
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        lien_vers_troncon_entree:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        liens_vers_troncon_sortie:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    piste_d_aerodrome:
+      file_ref: bdtopo_gpkg
+      source_layer: piste_d_aerodrome
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        fonction:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    point_de_repere:
+      file_ref: bdtopo_gpkg
+      source_layer: point_de_repere
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        route:
+          type: string
+          source_type: TEXT
+        numero:
+          type: string
+          source_type: TEXT
+        abscisse:
+          type: integer
+          source_type: MEDIUMINT
+        ordre:
+          type: number
+          source_type: REAL
+        cote:
+          type: string
+          source_type: TEXT
+        statut:
+          type: string
+          source_type: TEXT
+        type_de_pr:
+          type: string
+          source_type: TEXT
+        libelle:
+          type: string
+          source_type: TEXT
+        identifiant_de_section:
+          type: string
+          source_type: TEXT
+        code_insee_du_departement:
+          type: string
+          source_type: TEXT
+        lien_vers_route_nommee:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        gestionnaire:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    point_du_reseau:
+      file_ref: bdtopo_gpkg
+      source_layer: point_du_reseau
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        altitude:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        insee_commune:
+          type: string
+          source_type: TEXT
+        identifiant_voie_ban:
+          type: string
+          source_type: TEXT
+        id_ban_odonyme:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+    poste_de_transformation:
+      file_ref: bdtopo_gpkg
+      source_layer: poste_de_transformation
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    pylone:
+      file_ref: bdtopo_gpkg
+      source_layer: pylone
+      geometry:
+        type: Point
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        numero:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        hauteur:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    reservoir:
+      file_ref: bdtopo_gpkg
+      source_layer: reservoir
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+        altitude_minimale_sol:
+          type: number
+          source_type: REAL
+        altitude_minimale_toit:
+          type: number
+          source_type: REAL
+        hauteur:
+          type: number
+          source_type: REAL
+        altitude_maximale_toit:
+          type: number
+          source_type: REAL
+        altitude_maximale_sol:
+          type: number
+          source_type: REAL
+        origine_du_batiment:
+          type: string
+          source_type: TEXT
+        volume:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+    itineraire_autre:
+      file_ref: bdtopo_gpkg
+      source_layer: itineraire_autre
+      geometry:
+        type: MultiLineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        numero:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Schéma physique relevé avec PRAGMA table_info et gpkg_geometry_columns.
+      - Les attributs source sont nullable (notnull=0) dans le GeoPackage ; aucune contrainte NOT NULL métier n’est
+        déduite.
+      - Nombre d’objets observé dans la livraison départementale D034 (391) ; cette valeur documente l’extrait contrôlé
+        et ne constitue pas une contrainte.
+    section_de_points_de_repere:
+      file_ref: bdtopo_gpkg
+      source_layer: section_de_points_de_repere
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        identifiant_de_section:
+          type: string
+          source_type: TEXT
+        numero_de_route:
+          type: string
+          source_type: TEXT
+        gestionnaire:
+          type: string
+          source_type: TEXT
+        lien_vers_route_nommee:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        code_insee_du_departement:
+          type: string
+          source_type: TEXT
+        cote:
+          type: string
+          source_type: TEXT
+        sources:
+          type: string
+          source_type: TEXT
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Schéma physique relevé avec PRAGMA table_info et gpkg_geometry_columns.
+      - Les attributs source sont nullable (notnull=0) dans le GeoPackage ; aucune contrainte NOT NULL métier n’est
+        déduite.
+      - Nombre d’objets observé dans la livraison départementale D034 (4954) ; cette valeur documente l’extrait
+        contrôlé et ne constitue pas une contrainte.
+    terrain_de_sport:
+      file_ref: bdtopo_gpkg
+      source_layer: terrain_de_sport
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        nature_detaillee:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Schéma physique relevé avec PRAGMA table_info et gpkg_geometry_columns.
+      - Les attributs source sont nullable (notnull=0) dans le GeoPackage ; aucune contrainte NOT NULL métier n’est
+        déduite.
+      - Nombre d’objets observé dans la livraison départementale D034 (2554) ; cette valeur documente l’extrait
+        contrôlé et ne constitue pas une contrainte.
+    transport_par_cable:
+      file_ref: bdtopo_gpkg
+      source_layer: transport_par_cable
+      geometry:
+        type: LineString
+        crs: EPSG:2154
+        dimensions: XYZ
+        has_z: true
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        toponyme:
+          type: string
+          source_type: TEXT
+        statut_du_toponyme:
+          type: string
+          source_type: TEXT
+        importance:
+          type: string
+          source_type: TEXT
+        etat_de_l_objet:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+        methode_d_acquisition_altimetrique:
+          type: string
+          source_type: TEXT
+        precision_altimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Schéma physique relevé avec PRAGMA table_info et gpkg_geometry_columns.
+      - Les attributs source sont nullable (notnull=0) dans le GeoPackage ; aucune contrainte NOT NULL métier n’est
+        déduite.
+      - Nombre d’objets observé dans la livraison départementale D034 (1) ; cette valeur documente l’extrait contrôlé
+        et ne constitue pas une contrainte.
+    zone_d_estran:
+      file_ref: bdtopo_gpkg
+      source_layer: zone_d_estran
+      geometry:
+        type: MultiPolygon
+        crs: EPSG:2154
+        dimensions: XY
+        has_z: false
+        has_m: false
+      properties:
+        cleabs:
+          type: string
+          source_type: TEXT(24)
+          source_length: 24
+        nature:
+          type: string
+          source_type: TEXT
+        date_creation:
+          type: datetime
+          source_type: DATETIME
+        date_modification:
+          type: datetime
+          source_type: DATETIME
+        date_d_apparition:
+          type: date
+          source_type: DATE
+        date_de_confirmation:
+          type: date
+          source_type: DATE
+        sources:
+          type: string
+          source_type: TEXT
+        identifiants_sources:
+          type: string
+          source_type: TEXT
+        methode_d_acquisition_planimetrique:
+          type: string
+          source_type: TEXT
+        precision_planimetrique:
+          type: number
+          source_type: REAL
+      identifiers:
+        business_identifier: cleabs
+      notes:
+      - Schéma physique relevé avec PRAGMA table_info et gpkg_geometry_columns.
+      - Les attributs source sont nullable (notnull=0) dans le GeoPackage ; aucune contrainte NOT NULL métier n’est
+        déduite.
+      - Nombre d’objets observé dans la livraison départementale D034 (31) ; cette valeur documente l’extrait contrôlé
+        et ne constitue pas une contrainte.
+relationships:
+  policy: declare_only_confirmed_logical_references; do_not_infer_cardinality_or_create_foreign_keys
+  references: []
+  notes:
+  - Les colonnes concaténées ou les références textuelles ne sont pas transformées automatiquement en clés étrangères.
+  - Les observations d'unicité sur le département D034 ne constituent pas à elles seules des contraintes d'unicité
+    contractuelles.
+  - Les volumes observés sont des informations de profilage et non des contraintes de chargement.
+  - Les dimensions Z/M décrivent les métadonnées des couches ; la présence effective des Z doit être vérifiée feature
+    par feature lorsque cela conditionne le stockage cible.
