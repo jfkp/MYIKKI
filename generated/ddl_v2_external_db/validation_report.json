@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "errors_count": 0,
+  "warnings_count": 0,
+  "objects_count": 137,
+  "objects_by_section": {
+    "silver": 64,
+    "gold": 64
+  },
+  "enabled_objects": 137,
+  "generated_objects": 137,
+  "external_objects_count": 0,
+  "logical_relationships_count": 35,
+  "errors": [],
+  "warnings": []
+}

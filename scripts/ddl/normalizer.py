@@ -286,25 +286,45 @@ def _metadata_external_objects(ing: dict[str, Any], ctx: DomainContext, model: D
     ]
 
 
-def _validate_required(bundle: ContractBundle, dataset: dict[str, Any], ingestion: dict[str, Any], target: dict[str, Any]) -> None:
+def _validate_required(
+    bundle: ContractBundle,
+    dataset: dict[str, Any],
+    ingestion: dict[str, Any],
+    target: dict[str, Any],
+) -> None:
     missing = []
+
     if not dataset.get("id"):
         missing.append("dataset.id")
-    if not target.get("database", {}).get("name"):
-        missing.append("target.database.name")
-    if not target.get("database", {}).get("type"):
+
+    database_cfg = target.get("database")
+    if not isinstance(database_cfg, dict):
+        raise NormalizationError(
+            "target.database doit être un mapping contenant au minimum 'type'"
+        )
+
+    if not database_cfg.get("type"):
         missing.append("target.database.type")
+
     for key in ("silver_schema", "gold_schema", "metadata_schema"):
         if not target.get(key):
             missing.append(f"target.{key}")
+
     if not ((target.get("domain") or {}).get("name") or dataset.get("domain")):
         missing.append("target.domain.name / dataset.domain")
+
     if missing:
-        raise NormalizationError("Paramètres obligatoires absents: " + ", ".join(missing))
+        raise NormalizationError(
+            "Paramètres obligatoires absents : " + ", ".join(missing)
+        )
+
     if not isinstance(ingestion.get("silver", {}).get("tables", {}), dict):
         raise NormalizationError("ingestion.silver.tables doit être un mapping")
+
     if not isinstance(ingestion.get("gold", {}).get("objects", {}), dict):
         raise NormalizationError("ingestion.gold.objects doit être un mapping")
+
+    
 def _application_security(domains: list[DomainContext]) -> Security:
     """Politique applicative PostgreSQL commune aux domaines."""
 
@@ -361,12 +381,16 @@ def normalize_bundle(bundle: ContractBundle) -> DDLModel:
     target = _require_mapping(ingestion.get("target"), "ingestion.target")
     _validate_required(bundle, dataset, ingestion, target)
 
-    database_cfg = target.get("database") or {}
+    database_cfg = _require_mapping(
+    target.get("database"),
+    "target.database",
+    )
+
     domain_cfg = target.get("domain") or {}
     dataset_id = str(dataset["id"])
     domain_name = str(domain_cfg.get("name") or dataset.get("domain"))
-    storage_type = str(database_cfg["type"])
-    database_name = str(database_cfg["name"])
+    storage_type = str(database_cfg.get("type") or "").strip()
+    database_name = str(database_cfg.get("name") or "").strip() or None
 
     model = DDLModel(database_name, storage_type, source_paths=[bundle.dataset_path, bundle.ingestion_path])
     if storage_type.lower() != "postgresql":
@@ -426,48 +450,70 @@ def _append_object(model: DDLModel, ctx: DomainContext, section: str, logical_na
         model.errors.append(f"{schema}.{name}: {exc}")
 
 
-def normalize_metadata_core(contract: dict[str, Any], source_path: str | None = None) -> DDLModel:
+def normalize_metadata_core(
+    contract: dict[str, Any],
+    source_path: str | None = None,
+) -> DDLModel:
     """Projette un contrat technique metadata-core autonome vers DDLModel."""
     from .models import DDLModel, PhysicalObject
-    from .normalizer import _columns, _constraints, _indexes  # helpers déjà définis ici
+    from .normalizer import _columns, _constraints, _indexes
 
     document = contract.get("document", contract)
     target = document.get("target") or {}
-    database_cfg = target.get("database") or {}
-    database_name = str(database_cfg.get("name") or "")
-    storage_type = str(database_cfg.get("type") or "")
+
+    database_cfg = _require_mapping(
+        target.get("database"),
+        "metadata-core.target.database",
+    )
+
+    database_name = str(database_cfg.get("name") or "").strip() or None
+    storage_type = str(database_cfg.get("type") or "").strip()
     schema = str(document.get("schema") or "meta")
+
     model = DDLModel(
         contract_kind="metadata_core",
         database=database_name,
         storage_type=storage_type,
         source_paths=[source_path or contract.get("path")],
     )
+
     if storage_type.lower() != "postgresql":
-        model.errors.append(f"Type de stockage non pris en charge: {storage_type}")
-    if not database_name:
-        model.errors.append("metadata-core: target.database.name absent")
+        model.errors.append(
+            f"Type de stockage non pris en charge: {storage_type}"
+        )
+
     if schema != "meta":
-        model.errors.append(f"metadata-core: le schéma attendu est 'meta', reçu {schema!r}")
+        model.errors.append(
+            f"metadata-core: le schéma attendu est 'meta', reçu {schema!r}"
+        )
 
     for logical_name, raw in (document.get("objects") or {}).items():
         if not isinstance(raw, dict):
-            model.errors.append(f"meta.{logical_name}: définition objet invalide")
+            model.errors.append(
+                f"meta.{logical_name}: définition objet invalide"
+            )
             continue
+
         name = str(raw.get("table") or logical_name)
+
         try:
             cols = _columns(raw)
             constraints = _constraints(raw)
             indexes = _indexes(raw)
+
             if not cols:
                 raise NormalizationError("aucune colonne déclarée")
+
             obj = PhysicalObject(
                 schema=schema,
                 name=name,
                 logical_name=str(logical_name),
                 object_type="table",
                 domain_name="metadata_core",
-                dataset_id=str((document.get("contract") or {}).get("name") or "metadata-core"),
+                dataset_id=str(
+                    (document.get("contract") or {}).get("name")
+                    or "metadata-core"
+                ),
                 ownership="shared",
                 lifecycle="managed",
                 columns=cols,
@@ -479,33 +525,50 @@ def normalize_metadata_core(contract: dict[str, Any], source_path: str | None = 
                 source_section="metadata",
                 source_definition=deepcopy(raw),
             )
+
             model.objects.append(obj)
+
         except (NormalizationError, TypeError, ValueError) as exc:
             model.errors.append(f"meta.{name}: {exc}")
 
     # Politique de sécurité alignée sur les contrats domaine V2.
     dml = ["SELECT", "INSERT", "UPDATE", "DELETE"]
     seq = ["USAGE", "SELECT"]
+
     schema_privileges = {
         item: {
-            "schema": ["USAGE"], "tables": list(dml), "sequences": list(seq),
-            "default_tables": list(dml), "default_sequences": list(seq),
+            "schema": ["USAGE"],
+            "tables": list(dml),
+            "sequences": list(seq),
+            "default_tables": list(dml),
+            "default_sequences": list(seq),
         }
         for item in ("gold", "meta", "silver")
     }
+
     model.security = Security(
         execution_user="ban_owner",
         object_owner="ban_owner",
-        profiles=[SecurityProfile(
-            name="application", role="ban_app", enabled=True,
-            privileges={"schemas": schema_privileges},
-        )],
+        profiles=[
+            SecurityProfile(
+                name="application",
+                role="ban_app",
+                enabled=True,
+                privileges={"schemas": schema_privileges},
+            )
+        ],
         default_privileges={
-            "owner": "ban_owner", "role": "ban_app",
-            "tables": list(dml), "sequences": list(seq),
+            "owner": "ban_owner",
+            "role": "ban_app",
+            "tables": list(dml),
+            "sequences": list(seq),
             "activation": "commented_until_owner_role_exists",
         },
     )
+
     if not model.objects:
-        model.errors.append("metadata-core: aucun objet physique normalisé")
+        model.errors.append(
+            "metadata-core: aucun objet physique normalisé"
+        )
+
     return model

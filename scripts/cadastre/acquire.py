@@ -18,8 +18,7 @@ from scripts.common.metadata import (
     create_acquisition,
     find_reusable_dataset,
     register_acquisition_dataset,
-    register_content_object,
-    register_dataset_version,
+    register_acquired_dataset,
 )
 from scripts.common.paths import PROJECT_ROOT
 
@@ -174,7 +173,10 @@ def _filename_for_layer(
     return filename
 
 
-def _validate_runtime_configuration(bundle: Any) -> dict[str, Any]:
+def _validate_runtime_configuration(
+    bundle: Any,
+    layers: list[str],
+) -> dict[str, Any]:
     """Vérifie les capacités effectivement prises en charge par cet adaptateur."""
     source = bundle.acquisition.source
     distribution = bundle.acquisition.distribution
@@ -197,7 +199,7 @@ def _validate_runtime_configuration(bundle: Any) -> dict[str, Any]:
             "L'extraction d'archives n'est pas utilisée pour le GeoJSON GZIP Cadastre."
         )
 
-    for layer in bundle.acquisition.selected_layers:
+    for layer in layers:
         definition = _file_definition(bundle, layer)
         if definition["format"].lower() != "geojson":
             raise NotImplementedError(
@@ -543,39 +545,20 @@ def persist_dataset_result(
     content_path = result["content_path"]
     file_size_bytes = result["file_size_bytes"]
 
-    register_content_object(
-        sha256=sha256,
-        storage_path=content_path,
-        file_size_bytes=file_size_bytes,
-        compression=compression,
-    )
-
-    dataset_version_id = register_dataset_version(
+    register_acquired_dataset(
+        acquisition_id=acquisition_id,
         source_name=source_name,
+        vintage=vintage,
         resource_name=resource_name,
         country_code=country_code,
         scope_type=scope_type,
         scope_code=scope_code,
-        vintage=vintage,
         file_format=file_format,
         compression=compression,
         sha256=sha256,
+        storage_path=content_path,
         file_size_bytes=file_size_bytes,
-        bronze_path=content_path,
-    )
-
-    register_acquisition_dataset(
-        acquisition_id=acquisition_id,
-        resource_name=resource_name,
-        country_code=country_code,
-        scope_type=scope_type,
-        scope_code=scope_code,
-        dataset_version_id=dataset_version_id,
-        acquisition_status="SUCCESS",
         source_url=result["url"],
-        sha256=sha256,
-        file_size_bytes=file_size_bytes,
-        bronze_path=content_path,
         attempts=result.get("attempts", 0),
     )
 
@@ -598,7 +581,11 @@ def acquire(
     GeoJSON/GZIP restent des adaptateurs spécifiques à cette source/format.
     """
     bundle = load_config_bundle("cadastre")
-    runtime = _validate_runtime_configuration(bundle)
+
+    # Résoudre les couches avant de valider les capacités de l'adaptateur :
+    # les surcharges CLI doivent être contrôlées exactement comme le YAML.
+    layers = _resolve_layers(bundle, layers_override)
+    runtime = _validate_runtime_configuration(bundle, layers)
 
     source = runtime["source"]
     execution = runtime["execution"]
@@ -609,7 +596,6 @@ def acquire(
         scope_override=scope_override,
         departments_override=departments_override,
     )
-    layers = _resolve_layers(bundle, layers_override)
 
     source_name = bundle.dataset.provider.get("source_name")
     if not source_name:
@@ -640,8 +626,8 @@ def acquire(
             timeout=timeout,
         )
 
-    # Le catalogue Etalab doit résoudre latest en date pour le versionnement
-    # logique actuel de Cadastre.
+    # Le versionnement logique Cadastre exige un millésime daté.
+    # Si le catalogue conserve l'alias latest, on échoue sans inventer de date.
     parse_vintage(vintage)
 
     # Résolution des chemins exclusivement depuis Acquisition V2.
@@ -651,12 +637,10 @@ def acquire(
     object_store_relative = _safe_relative_path(
         storage["object_store"], "storage.object_store"
     )
-    manifest_template = storage["manifest_path"]
     manifest_relative_template = _safe_relative_path(
-        manifest_template.format(acquisition_id="__ACQUISITION_ID__"),
+        storage["manifest_path"].format(acquisition_id="__ACQUISITION_ID__"),
         "storage.manifest_path",
     )
-    acquisition_relative = manifest_relative_template.parent
 
     bronze_root = PROJECT_ROOT / bronze_root_relative
     content_root = bronze_root / object_store_relative
@@ -669,14 +653,14 @@ def acquire(
         for layer in layers:
             dataset_key = f"{department}/{layer}"
             filename = _filename_for_layer(bundle, layer, department)
+            file_definition = _file_definition(bundle, layer)
             url = build_layer_url(
                 base_url=base_url,
                 vintage=vintage,
                 department=department,
                 layer=layer,
-                file_format="geojson",
+                file_format=file_definition["format"],
             )
-            file_definition = _file_definition(bundle, layer)
 
             candidate = find_reusable_dataset(
                 source_name=source_name,
@@ -728,20 +712,21 @@ def acquire(
         )
 
     if dry_run:
-        # Un dry-run peut lire les métadonnées existantes et interroger le
-        # catalogue, mais ne crée ni acquisition PostgreSQL, ni objet Bronze,
-        # ni répertoire/manifeste sur disque.
+        # Aucun identifiant d'acquisition, répertoire, manifeste ou écriture DB
+        # n'est créé en mode dry-run.
         datasets_preview: dict[str, dict[str, Any]] = {}
         for department in departments:
             for layer in layers:
                 key = f"{department}/{layer}"
+                file_definition = _file_definition(bundle, layer)
                 url = build_layer_url(
                     base_url=base_url,
                     vintage=vintage,
                     department=department,
                     layer=layer,
-                    file_format=_file_definition(bundle, layer)["format"],
+                    file_format=file_definition["format"],
                 )
+
                 if key in prepared_results:
                     prior = prepared_results[key]
                     datasets_preview[key] = {
@@ -801,17 +786,21 @@ def acquire(
             },
         }
 
+    
+    # L'identifiant est créé une seule fois. Le manifeste et le répertoire
+    # d'acquisition partagent le même dossier parent.
     acquisition_id = uuid.uuid4()
     acquisition_id_str = str(acquisition_id)
     started_at = utc_now()
 
-    acquisition_dir = bronze_root / acquisition_relative / acquisition_id_str
-    acquisition_dir.mkdir(parents=True, exist_ok=False)
-
-    manifest_relative = Path(
-        manifest_template.format(acquisition_id=acquisition_id_str)
+    manifest_relative = _safe_relative_path(
+        storage["manifest_path"].format(
+            acquisition_id=acquisition_id_str
+        ),
+        "storage.manifest_path",
     )
     manifest_path = bronze_root / manifest_relative
+    acquisition_dir = manifest_path.parent
 
     expected_datasets = len(departments) * len(layers)
     manifest: dict[str, Any] = {
@@ -842,17 +831,71 @@ def acquire(
         "datasets": {},
     }
 
-    if execution.get("write_manifest", True):
-        write_manifest(manifest_path, manifest)
+    # Initialisation : créer d'abord le répertoire, puis enregistrer
+    # l'acquisition RUNNING en base, et enfin écrire le manifeste RUNNING.
+    acquisition_created = False
 
-    create_acquisition(
-        acquisition_id=acquisition_id,
-        source_name=source_name,
-        vintage=vintage,
-        scope_type=scope_type,
-        scope_codes=departments,
-        manifest_path=str(manifest_path),
-    )
+    try:
+        acquisition_dir.mkdir(parents=True, exist_ok=False)
+
+        create_acquisition(
+            acquisition_id=acquisition_id,
+            source_name=source_name,
+            vintage=vintage,
+            scope_type=scope_type,
+            scope_codes=departments,
+            manifest_path=str(manifest_path),
+        )
+        acquisition_created = True
+
+        if execution.get("write_manifest", True):
+            write_manifest(manifest_path, manifest)
+
+    except Exception as exc:
+        if acquisition_created:
+            try:
+                complete_acquisition(
+                    acquisition_id=acquisition_id,
+                    acquisition_status="FAILED",
+                    manifest_path=str(manifest_path),
+                    error_message=f"Échec de l'initialisation : {exc}",
+                )
+            except Exception:
+                logger.exception(
+                    "Impossible de clôturer l'acquisition %s après un échec "
+                    "d'initialisation",
+                    acquisition_id_str,
+                )
+
+        logger.exception(
+            "Échec de l'initialisation de l'acquisition %s",
+            acquisition_id_str,
+        )
+        raise
+
+    except Exception as exc:
+        # Si l'acquisition a été créée en base, tenter de la clôturer FAILED.
+        # Une erreur de clôture ne doit pas masquer l'erreur d'initialisation.
+        if acquisition_created:
+            try:
+                complete_acquisition(
+                    acquisition_id=acquisition_id,
+                    acquisition_status="FAILED",
+                    manifest_path=str(manifest_path),
+                    error_message=f"Échec de l'initialisation : {exc}",
+                )
+            except Exception:
+                logger.exception(
+                    "Impossible de clôturer l'acquisition %s après un échec "
+                    "d'initialisation",
+                    acquisition_id_str,
+                )
+
+        logger.exception(
+            "Échec de l'initialisation de l'acquisition %s",
+            acquisition_id_str,
+        )
+        raise
 
     logger.info(
         "Début acquisition %s - millésime %s",
@@ -918,16 +961,13 @@ def acquire(
                     compression=file_definition["compression"],
                 )
 
-                # Champs de manifeste conservés de façon explicite pour audit.
+                # Champs de manifeste explicites pour l'audit.
                 result.setdefault("layer", layer)
                 result.setdefault("department_code", department)
                 result.setdefault("source_url", result.get("url"))
                 result.setdefault("stored_path", result.get("content_path"))
-                result.setdefault(
-                    "download_status",
-                    "SUCCESS" if result.get("acquisition_method") == "DOWNLOADED"
-                    and result.get("status") == "SUCCESS"
-                    else result.get("status"),
+                result["download_status"] = result.get(
+                    "acquisition_method", "FAILED"
                 )
                 result.setdefault(
                     "validation_status",
@@ -939,14 +979,27 @@ def acquire(
                     write_manifest(manifest_path, manifest)
 
     except Exception as exc:
-        logger.exception("Erreur pendant l'acquisition %s", acquisition_id_str)
+        logger.exception(
+            "Erreur pendant l'acquisition %s",
+            acquisition_id_str,
+        )
+
         manifest["status"] = "FAILED"
         manifest["error"] = str(exc)
         manifest["completed_at"] = utc_now()
 
+        # L'échec d'écriture du manifeste ne doit jamais empêcher
+        # la tentative de clôture des métadonnées PostgreSQL.
         if execution.get("write_manifest", True):
-            write_manifest(manifest_path, manifest)
+            try:
+                write_manifest(manifest_path, manifest)
+            except Exception:
+                logger.exception(
+                    "Impossible d'écrire le manifeste FAILED de l'acquisition %s",
+                    acquisition_id_str,
+                )
 
+        # La clôture PostgreSQL est toujours tentée.
         try:
             complete_acquisition(
                 acquisition_id=acquisition_id,
@@ -959,8 +1012,10 @@ def acquire(
                 "Impossible de finaliser les métadonnées de l'acquisition %s",
                 acquisition_id_str,
             )
-        raise
 
+        # Conserve l'exception métier initiale, même si les opérations
+        # de finalisation ont également échoué.
+        raise
     successful = sum(
         1 for item in manifest["datasets"].values()
         if item["status"] == "SUCCESS"
@@ -990,15 +1045,39 @@ def acquire(
     )
     manifest["completed_at"] = utc_now()
 
-    if execution.get("write_manifest", True):
-        write_manifest(manifest_path, manifest)
+    manifest_write_error: Exception | None = None
 
+    # L'écriture du manifeste et la clôture PostgreSQL sont deux opérations
+    # indépendantes : une erreur d'écriture ne doit pas laisser l'acquisition
+    # en RUNNING dans les métadonnées.
+    if execution.get("write_manifest", True):
+        try:
+            write_manifest(manifest_path, manifest)
+        except Exception as exc:
+            manifest_write_error = exc
+            manifest["status"] = "FAILED"
+            manifest["error"] = (
+                f"Échec de l'écriture du manifeste final : {exc}"
+            )
+            logger.exception(
+                "Impossible d'écrire le manifeste final de l'acquisition %s",
+                acquisition_id_str,
+            )
+
+    # La base est clôturée même si l'écriture du manifeste a échoué.
     complete_acquisition(
         acquisition_id=acquisition_id,
         acquisition_status=manifest["status"],
         manifest_path=str(manifest_path),
-        error_message=None,
+        error_message=(
+            str(manifest_write_error)
+            if manifest_write_error is not None
+            else None
+        ),
     )
+
+    if manifest_write_error is not None:
+        raise manifest_write_error
 
     logger.info(
         "Fin acquisition %s - statut %s",

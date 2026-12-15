@@ -85,7 +85,12 @@ def _domain_key(domain: Any) -> tuple[Any, ...]:
 
 
 def _domain_signature(domain: Any) -> tuple[Any, ...]:
-    return _freeze(domain)
+    values = asdict(domain) if is_dataclass(domain) else vars(domain)
+    return _freeze({
+        key: value
+        for key, value in values.items()
+        if key != "database"
+    })
 
 
 def _external_key(item: ExternalObject) -> tuple[str, str, str]:
@@ -111,20 +116,21 @@ def merge_models(models: Iterable[DDLModel]) -> DDLModel:
     """
     models = list(models)
     if not models:
-        result = DDLModel(database="", storage_type="")
+        result = DDLModel(database=None, storage_type="")
         result.errors.append("Aucun modèle fourni pour la fusion.")
         return result
 
-    result = DDLModel(database=models[0].database, storage_type=models[0].storage_type,
-                      contract_kind="metadata_core" if all(getattr(m, "contract_kind", "domain") == "metadata_core" for m in models) else "domain")
+    result = DDLModel(
+        database=None,
+        storage_type=models[0].storage_type,
+        contract_kind="metadata_core" if all(getattr(m, "contract_kind", "domain") == "metadata_core" for m in models) else "domain")
 
-    databases = {m.database for m in models}
     storage_types = {str(m.storage_type).lower() for m in models}
-    if len(databases) != 1:
-        _add_error(result, f"Bases de données différentes : {sorted(map(str, databases))}.")
     if len(storage_types) != 1:
-        _add_error(result, f"Types de stockage différents : {sorted(storage_types)}.")
-
+        _add_error(
+            result,
+            f"Types de stockage différents : {sorted(storage_types)}."
+        )
     if len({_security_signature(m.security) for m in models}) > 1:
         _add_error(result, "Définitions de sécurité divergentes entre les configurations.")
     else:

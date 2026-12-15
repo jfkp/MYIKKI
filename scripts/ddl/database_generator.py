@@ -598,8 +598,8 @@ def generate_sql_files(
     def header(title: str) -> list[str]:
         return [
             f"-- {title}",
-            "-- GÃ©nÃ©rÃ© automatiquement. Revue requise avant exÃ©cution.",
-            f"-- Base cible : {model.database}",
+            "-- Généré automatiquement. Revue requise avant exécution.",
+            "-- Le script doit être exécuté sur la base cible configurée.",
             "",
         ]
 
@@ -804,11 +804,9 @@ def generate_sql_files(
 
     # Manifeste
     manifest = {
-        "database": model.database,
         "storage_type": model.storage_type,
         "owner": owner,
         "application_role": app_role,
-
         "objects_total": len(model.objects),
         "generated_objects_total": len(objects),
         "excluded_objects_total": (

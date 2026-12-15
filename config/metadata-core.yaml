@@ -5,7 +5,6 @@ contract:
 target:
   database:
     type: postgresql
-    name: ban_geolocalisation
 schema: meta
 objects:
   acquisition:

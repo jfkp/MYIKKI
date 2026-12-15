@@ -19,7 +19,7 @@ class DomainContext:
     domain_name: str
     dataset_id: str
     dataset_name: str
-    database: str
+    database: str | None
     storage_type: str
     silver_schema: str
     gold_schema: str
@@ -31,7 +31,6 @@ class DomainContext:
     definition_version: str | None = None
     publication_definition: dict[str, Any] = field(default_factory=dict)
     target_definition: dict[str, Any] = field(default_factory=dict)
-
 
 @dataclass
 class Column:

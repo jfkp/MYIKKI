@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import nullcontext
 import uuid
 from datetime import date
 from pathlib import Path
@@ -14,6 +15,10 @@ from psycopg.types.json import Jsonb
 from scripts.common.database import get_connection
 
 logger = logging.getLogger(__name__)
+
+def _connection_context(connection: Any | None = None):
+    """Réutilise une transaction existante ou ouvre une connexion autonome."""
+    return nullcontext(connection) if connection is not None else get_connection()
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -173,8 +178,13 @@ def register_content_object(
     storage_path: str,
     file_size_bytes: int,
     compression: str | None,
+    *,
+    connection: Any | None = None,
 ) -> None:
-    """Enregistre un objet Bronze ou vérifie strictement ses métadonnées."""
+    """Enregistre un objet Bronze ou vérifie strictement ses métadonnées.
+
+    Si connection est fourni, l'opération participe à la transaction appelante.
+    """
     _validate_sha256(sha256)
     if not storage_path or not storage_path.strip():
         raise ValueError("storage_path est obligatoire")
@@ -186,7 +196,7 @@ def register_content_object(
         VALUES (%s, %s, %s, %s)
         ON CONFLICT (sha256) DO NOTHING
     """
-    with get_connection() as conn:
+    with _connection_context(connection) as conn:
         with conn.cursor() as cur:
             cur.execute(query, (sha256, storage_path, file_size_bytes, compression))
             cur.execute(
@@ -220,8 +230,13 @@ def register_dataset_version(
     sha256: str,
     file_size_bytes: int,
     bronze_path: str,
+    *,
+    connection: Any | None = None,
 ) -> int:
-    """Enregistre ou retrouve une version logique générique du dataset."""
+    """Enregistre ou retrouve une version logique générique du dataset.
+
+    Si connection est fourni, l'opération participe à la transaction appelante.
+    """
     resource_name, country_code, scope_type, scope_code = _validate_scope(
         resource_name, country_code, scope_type, scope_code
     )
@@ -271,7 +286,7 @@ def register_dataset_version(
           AND file_format = %s
           AND content_hash = %s
     """
-    with get_connection() as conn:
+    with _connection_context(connection) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 insert_query,
@@ -312,6 +327,8 @@ def register_acquisition_dataset(
     bronze_path: str | None = None,
     attempts: int = 0,
     error_message: str | None = None,
+    *,
+    connection: Any | None = None,
 ) -> int:
     """Enregistre le résultat d'acquisition d'une ressource et retourne son ID.
 
@@ -371,7 +388,7 @@ def register_acquisition_dataset(
             error_message = EXCLUDED.error_message
         RETURNING acquisition_dataset_id
     """
-    with get_connection() as conn:
+    with _connection_context(connection) as conn:
         with conn.cursor() as cur:
             if acquisition_status == "SUCCESS":
                 cur.execute(
@@ -416,6 +433,70 @@ def register_acquisition_dataset(
             if row is None:
                 raise RuntimeError("Impossible de récupérer acquisition_dataset_id après UPSERT")
             return row[0]
+
+
+def register_acquired_dataset(
+    *,
+    acquisition_id: uuid.UUID,
+    source_name: str,
+    vintage: str | date,
+    resource_name: str,
+    country_code: str,
+    scope_type: str,
+    scope_code: str,
+    file_format: str,
+    compression: str | None,
+    sha256: str,
+    storage_path: str,
+    file_size_bytes: int,
+    source_url: str,
+    attempts: int = 0,
+) -> int:
+    """Persiste atomiquement l'objet, la version et leur association.
+
+    Les trois opérations partagent une seule connexion PostgreSQL. Toute
+    exception provoque le rollback de l'ensemble par get_connection().
+    Le fichier physique Bronze, déjà publié, n'est pas concerné par ce rollback.
+    """
+    with get_connection() as conn:
+        register_content_object(
+            sha256=sha256,
+            storage_path=storage_path,
+            file_size_bytes=file_size_bytes,
+            compression=compression,
+            connection=conn,
+        )
+        dataset_version_id = register_dataset_version(
+            source_name=source_name,
+            resource_name=resource_name,
+            country_code=country_code,
+            scope_type=scope_type,
+            scope_code=scope_code,
+            vintage=vintage,
+            file_format=file_format,
+            compression=compression,
+            sha256=sha256,
+            file_size_bytes=file_size_bytes,
+            bronze_path=storage_path,
+            connection=conn,
+        )
+        acquisition_dataset_id = register_acquisition_dataset(
+            acquisition_id=acquisition_id,
+            resource_name=resource_name,
+            country_code=country_code,
+            scope_type=scope_type,
+            scope_code=scope_code,
+            dataset_version_id=dataset_version_id,
+            acquisition_status="SUCCESS",
+            source_url=source_url,
+            sha256=sha256,
+            file_size_bytes=file_size_bytes,
+            bronze_path=storage_path,
+            attempts=attempts,
+            connection=conn,
+        )
+    return acquisition_dataset_id
+
 
 
 # ---------------------------------------------------------------------------
@@ -648,12 +729,20 @@ def get_dataset_load_status(dataset_version_id: int) -> dict[str, Any]:
     return result
 
 
-def claim_dataset_execution(dataset: dict[str, Any]) -> dict[str, Any]:
+DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS = 900
+
+
+def claim_dataset_execution(
+    dataset: dict[str, Any],
+    stale_after_seconds: int = DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     """Réserve atomiquement une version pour chargement Silver.
 
     Le verrouillage de dataset_version sérialise les réservations concurrentes
     de cette version, même si plusieurs acquisitions pointent vers elle.
     """
+    if not isinstance(stale_after_seconds, int) or stale_after_seconds <= 0:
+        raise ValueError("stale_after_seconds doit être un entier strictement positif")
     dataset_version_id = dataset.get("dataset_version_id")
     acquisition_dataset_id = dataset.get("acquisition_dataset_id")
     if dataset_version_id is None or acquisition_dataset_id is None:
@@ -679,6 +768,32 @@ def claim_dataset_execution(dataset: dict[str, Any]) -> dict[str, Any]:
             )
             if cur.fetchone() is None:
                 raise ValueError(f"Version de dataset introuvable : {dataset_version_id}")
+
+            # Une exécution RUNNING sans heartbeat récent est considérée
+            # comme abandonnée. Le verrou dataset_version sérialise cette
+            # décision avec toutes les autres tentatives de réservation.
+            cur.execute(
+                """
+                UPDATE meta.ingestion_execution ie
+                SET status = 'FAILED',
+                    completed_at = CURRENT_TIMESTAMP,
+                    records_loaded = 0,
+                    error_message = %s
+                FROM meta.acquisition_dataset ad
+                WHERE ad.acquisition_dataset_id = ie.acquisition_dataset_id
+                  AND ad.dataset_version_id = %s
+                  AND ie.status = 'RUNNING'
+                  AND ie.heartbeat_at <
+                      CURRENT_TIMESTAMP - (%s * INTERVAL '1 second')
+                """,
+                (
+                    "Execution abandoned: heartbeat timeout "
+                    f"({stale_after_seconds} seconds without activity)",
+                    dataset_version_id,
+                    stale_after_seconds,
+                ),
+            )
+            expired_count = cur.rowcount
 
             cur.execute(
                 """
@@ -720,8 +835,32 @@ def claim_dataset_execution(dataset: dict[str, Any]) -> dict[str, Any]:
                 ),
             )
 
+    if expired_count:
+        logger.warning(
+            "%s exécution(s) abandonnée(s) clôturée(s) en FAILED pour version=%s.",
+            expired_count,
+            dataset_version_id,
+        )
     logger.info("Dataset réservé : version=%s, exécution=%s", dataset_version_id, execution_id)
     return {"claimed": True, "status": "CLAIMED", "execution_id": execution_id}
+
+
+def heartbeat_execution(execution_id: uuid.UUID) -> None:
+    """Actualise le bail d'une exécution RUNNING dans une transaction autonome."""
+    query = """
+        UPDATE meta.ingestion_execution
+        SET heartbeat_at = CURRENT_TIMESTAMP
+        WHERE execution_id = %s
+          AND status = 'RUNNING'
+    """
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, (execution_id,))
+            if cur.rowcount != 1:
+                raise RuntimeError(
+                    f"Impossible d'actualiser le heartbeat de l'exécution {execution_id} "
+                    "(exécution absente ou non RUNNING)."
+                )
 
 
 def create_execution(dataset: dict[str, Any]) -> uuid.UUID:

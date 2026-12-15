@@ -1,0 +1,3 @@
+-- Clés étrangères externes — revue obligatoire
+-- Généré automatiquement. Revue requise avant exécution.
+-- Le script doit être exécuté sur la base cible configurée.

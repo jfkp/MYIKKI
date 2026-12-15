@@ -1296,7 +1296,7 @@ gold:
     record_original_validity_reason: true
     preserve_silver_unchanged: true
 loading:
-  strategy: truncate_reload
+  strategy: append
   transactional: true
   mode: full_snapshot
 publication:
@@ -1325,7 +1325,6 @@ target:
   metadata_schema: meta
   database:
     type: postgresql
-    name: ban_geolocalisation
   domain:
     name: cadastre
     publication_name: cadastre_department
@@ -1356,8 +1355,5 @@ quality:
       validate_repair_counts_against_invalid_silver_geometries: true
       validate_referential_integrity_as_configured: true
 compatibility:
-  loader_generation: transition
-  note: Contrat cible séparant dataset, acquisition, ingestion et publication. Les chargeurs actuels consomment
-    encore l'ancien YAML monolithique et notamment loading.snapshot ; un adaptateur de configuration doit assembler
-    dataset.yaml, acquisition.yaml et ingestion.yaml puis exposer temporairement les anciennes clés. Ne pas supprimer
-    l'ancien format avant adaptation et tests unitaires.
+  loader_generation: bundle_v2
+  note: Le loader Silver consomme directement le ConfigBundle V2 composé des contrats Dataset, Acquisition et Ingestion. Le chargement Silver est append-only et conserve l'historique des exécutions ; aucune opération TRUNCATE ou publication Gold n'est effectuée par ce loader.

@@ -122,9 +122,6 @@ def validate_model(model: DDLModel) -> DDLModel:
     # 1. Modèle général
     # ---------------------------------------------------------
 
-    if not model.database or not model.database.strip():
-        errors.append("Base de données absente.")
-
     if (model.storage_type or "").lower() not in SUPPORTED_TYPES:
         errors.append(
             f"Type de stockage absent ou non pris en charge : "
@@ -150,17 +147,6 @@ def validate_model(model: DDLModel) -> DDLModel:
         if not domain.dataset_id:
             errors.append(
                 f"{domain.domain_name}: identifiant dataset absent."
-            )
-
-        if not domain.database:
-            errors.append(
-                f"{domain.domain_name}: base de données absente."
-            )
-
-        if domain.database != model.database:
-            errors.append(
-                f"{domain.domain_name}: base {domain.database!r} "
-                f"différente de {model.database!r}."
             )
 
         for schema_name, schema in (

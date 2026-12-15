@@ -11,7 +11,7 @@ def main(argv=None):
     a=p.parse_args(argv)
     models=[normalize_bundle(load_bundle(ds,ing)) for ds,ing in a.bundle]
     model=merge_models(models) if len(models)>1 else models[0]
-    report={'valid':not model.errors,'database':model.database,'storage_type':model.storage_type,
+    report={'valid':not model.errors,'storage_type':model.storage_type,
       'domains':[asdict(x) for x in model.domains],
       'objects_total':len(model.objects),'objects_by_domain':{},
       'objects_by_schema':{},'gold_total':sum(x.source_section=='gold' for x in model.objects),

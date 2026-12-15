@@ -15877,7 +15877,6 @@ target:
   metadata_schema: meta
   database:
     type: postgresql
-    name: ban_geolocalisation
   domain:
     name: bdtopo
     publication_name: bdtopo_department
