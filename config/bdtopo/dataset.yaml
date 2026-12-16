@@ -22418,7 +22418,8 @@ relationships:
     product_version: '3.5'
     revision: 2026-07
     basis: IGN logical link descriptions and source/target class semantics
-    note: Les cibles ci-dessous sont des correspondances candidates établies à partir de la documentation IGN et des noms/champs du contrat. Elles ne constituent pas encore des relations métier validées.
+    note: Les cibles ci-dessous sont des correspondances candidates établies à partir de la documentation IGN et des noms/champs
+      du contrat. Elles ne constituent pas encore des relations métier validées.
   validation:
     status: preliminary_d034_inventory
     source_delivery:
@@ -22431,220 +22432,256 @@ relationships:
     unresolved_search:
       searched_scope: all 56 layers in the D034 GeoPackage
       matching_other_layers: 0
-      interpretation: NOT_FOUND_IN_D034_GPKG does_not_prove_global_absence; references may target objects outside D034, absent classes, or require later semantic review
+      interpretation: NOT_FOUND_IN_D034_GPKG does_not_prove_global_absence; references may target objects outside D034, absent
+        classes, or require later semantic review
     caveats:
-      - Les volumes sont des observations de profilage de la livraison D034 et ne sont pas des contraintes contractuelles.
-      - Les cardinalités ne sont pas déduites du singulier/pluriel des noms de champs.
-      - Les identifiants concaténés sont analysés comme références textuelles ; aucune clé étrangère physique n'est créée.
-      - Les références polymorphes doivent être interprétées selon leur préfixe ou leur type de cible.
-      - Les correspondances et les références non résolues seront qualifiées lors de l'analyse détaillée ultérieure.
+    - Les volumes sont des observations de profilage de la livraison D034 et ne sont pas des contraintes contractuelles.
+    - Les cardinalités ne sont pas déduites du singulier/pluriel des noms de champs.
+    - Les identifiants concaténés sont analysés comme références textuelles ; aucune clé étrangère physique n'est créée.
+    - Les références polymorphes doivent être interprétées selon leur préfixe ou leur type de cible.
+    - Les correspondances et les références non résolues seront qualifiées lors de l'analyse détaillée ultérieure.
   references:
   - from_layer: batiment_rnb_lien_bdtopo
     from_field: liens_vers_batiment
-    to_layers:
-    - batiment
+    to_layer: batiment
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: lien_adresse_vers_bdtopo
     from_field: lien_vers_objet_support
-    to_layers:
-    - troncon_de_route
-    - zone_d_activite_ou_d_interet
-    - zone_d_habitation
-    - point_du_reseau
-    - lieu_dit_non_habite
-    - equipement_de_transport
-    - detail_orographique
-    - detail_hydrographique
+    to_layer: troncon_de_route
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: zone_d_habitation
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: point_du_reseau
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: lieu_dit_non_habite
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: equipement_de_transport
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: detail_orographique
+    to_field: cleabs
+    status: polymorphic_candidate
+    validation_status: candidate_not_fully_qualified
+    reference_mode: polymorphic
+    validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
+  - from_layer: lien_adresse_vers_bdtopo
+    from_field: lien_vers_objet_support
+    to_layer: detail_hydrographique
+    to_field: cleabs
     status: polymorphic_candidate
     validation_status: candidate_not_fully_qualified
     reference_mode: polymorphic
     validation_note: 18 distinct identifiers / 39 occurrences unresolved in D034 across candidate target classes.
   - from_layer: commune
     from_field: lien_vers_chef_lieu
-    to_layers:
-    - zone_d_habitation
+    to_layer: zone_d_habitation
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: commune
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: commune_associee_ou_deleguee
     from_field: lien_vers_chef_lieu
-    to_layers:
-    - zone_d_habitation
+    to_layer: zone_d_habitation
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: commune_associee_ou_deleguee
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: arrondissement
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: epci
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: departement
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: region
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: collectivite_territoriale
     from_field: liens_vers_autorite_administrative
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: voie_nommee
     from_field: liens_vers_supports
-    to_layers:
-    - troncon_de_route
+    to_layer: troncon_de_route
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: 1,221 distinct references were unresolved in D034; broader-extent verification deferred.
   - from_layer: troncon_de_route
     from_field: liens_vers_route_nommee
-    to_layers:
-    - route_numerotee_ou_nommee
+    to_layer: route_numerotee_ou_nommee
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: troncon_de_route
     from_field: liens_vers_itineraire_autre
-    to_layers:
-    - itineraire_autre
+    to_layer: itineraire_autre
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: troncon_hydrographique
     from_field: liens_vers_cours_d_eau
-    to_layers:
-    - cours_d_eau
+    to_layer: cours_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: troncon_hydrographique
     from_field: lien_vers_noeud_hydrographique_ini
-    to_layers:
-    - noeud_hydrographique
+    to_layer: noeud_hydrographique
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: Node references unresolved in D034; broader-extent and semantic verification deferred.
   - from_layer: troncon_hydrographique
     from_field: lien_vers_noeud_hydrographique_fin
-    to_layers:
-    - noeud_hydrographique
+    to_layer: noeud_hydrographique
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: Node references unresolved in D034; broader-extent and semantic verification deferred.
   - from_layer: troncon_hydrographique
     from_field: liens_vers_surface_hydrographique
-    to_layers:
-    - surface_hydrographique
+    to_layer: surface_hydrographique
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
-  - from_layer: troncon_hydrographique
-    from_field: lien_vers_entite_de_transition
-    to_layers:
-    - entite_de_transition
-    status: target_out_of_scope
-    validation_status: candidate_not_fully_qualified
-    validation_note: Target class is not present among the 56 layers of the D034 delivery.
   - from_layer: noeud_hydrographique
     from_field: liens_vers_cours_d_eau_amont
-    to_layers:
-    - cours_d_eau
+    to_layer: cours_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: noeud_hydrographique
     from_field: liens_vers_cours_d_eau_aval
-    to_layers:
-    - cours_d_eau
+    to_layer: cours_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: surface_hydrographique
     from_field: liens_vers_plan_d_eau
-    to_layers:
-    - plan_d_eau
+    to_layer: plan_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: surface_hydrographique
     from_field: liens_vers_cours_d_eau
-    to_layers:
-    - cours_d_eau
+    to_layer: cours_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
-  - from_layer: surface_hydrographique
-    from_field: lien_vers_entite_de_transition
-    to_layers:
-    - entite_de_transition
-    status: target_out_of_scope
-    validation_status: candidate_not_fully_qualified
-    validation_note: Target class is not present among the 56 layers of the D034 delivery.
   - from_layer: bassin_versant_topographique
     from_field: liens_vers_cours_d_eau_principal
-    to_layers:
-    - cours_d_eau
+    to_layer: cours_d_eau
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: erp
     from_field: liens_vers_batiment
-    to_layers:
-    - batiment
+    to_layer: batiment
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: erp
     from_field: liens_vers_enceinte
-    to_layers:
-    - zone_d_activite_ou_d_interet
+    to_layer: zone_d_activite_ou_d_interet
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: non_communication
     from_field: lien_vers_troncon_entree
-    to_layers:
-    - troncon_de_route
+    to_layer: troncon_de_route
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: non_communication
     from_field: liens_vers_troncon_sortie
-    to_layers:
-    - troncon_de_route
+    to_layer: troncon_de_route
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
   - from_layer: point_de_repere
     from_field: lien_vers_route_nommee
-    to_layers:
-    - route_numerotee_ou_nommee
+    to_layer: route_numerotee_ou_nommee
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: 3 distinct identifiers account for 449 unresolved occurrences in D034.
   - from_layer: section_de_points_de_repere
     from_field: lien_vers_route_nommee
-    to_layers:
-    - route_numerotee_ou_nommee
+    to_layer: route_numerotee_ou_nommee
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: 2 distinct identifiers account for 27 unresolved occurrences in D034.
   - from_layer: troncon_de_voie_ferree
     from_field: liens_vers_voie_ferree_nommee
-    to_layers:
-    - voie_ferree_nommee
+    to_layer: voie_ferree_nommee
+    to_field: cleabs
     status: candidate
     validation_status: candidate_not_fully_qualified
     validation_note: 15 distinct identifiers / 867 occurrences were unresolved in D034; broader-extent verification deferred.
@@ -22652,5 +22689,10 @@ relationships:
   - Les colonnes concaténées ou les références textuelles ne sont pas transformées automatiquement en clés étrangères.
   - Les observations d'unicité sur le département D034 ne constituent pas à elles seules des contraintes d'unicité contractuelles.
   - Les volumes observés sont des informations de profilage et non des contraintes de chargement.
-  - Les dimensions Z/M décrivent les métadonnées des couches ; la présence effective des Z doit être vérifiée feature par feature lorsque cela conditionne le stockage cible.
-  - Le champ type_lien de lien_adresse_vers_bdtopo décrit le type de détection du lien et n'est pas traité comme un identifiant de référence.
+  - Les dimensions Z/M décrivent les métadonnées des couches ; la présence effective des Z doit être vérifiée feature par
+    feature lorsque cela conditionne le stockage cible.
+  - Le champ type_lien de lien_adresse_vers_bdtopo décrit le type de détection du lien et n'est pas traité comme un identifiant
+    de référence.
+  - 'Deux références candidates vers entite_de_transition sont documentées mais exclues de relationships.references : les
+    champs lien_vers_entite_de_transition de troncon_hydrographique et surface_hydrographique pointent vers une classe absente
+    des 56 couches livrées pour le département D034.'

@@ -74,8 +74,17 @@ def _validate_scope(scope: Mapping[str, Any]) -> None:
         )
 
     # Le périmètre national peut être déclaré sans codes.
-    # Les autres périmètres exigent une liste explicite.
-    if scope_type == "national" and "codes" not in scope:
+    # Dans la version actuelle, son exécution reste matérialisée
+    # par une liste explicite de départements lorsqu'elle est fournie.
+    if scope_type == "national":
+        values = scope.get("codes")
+        if values is not None and (
+            not isinstance(values, list) or not values
+        ):
+            raise AcquisitionContractError(
+                "'selection.scope.codes' doit être une liste non vide "
+                "lorsqu'elle est renseignée pour le type 'national'."
+            )
         return
 
     values = scope.get("codes")
@@ -85,17 +94,6 @@ def _validate_scope(scope: Mapping[str, Any]) -> None:
             f"'selection.scope.codes' doit être une liste non vide "
             f"pour le type '{scope_type}'."
         )
-
-    for value in values:
-        if not isinstance(value, (str, int)) or isinstance(value, bool):
-            raise AcquisitionContractError(
-                "'selection.scope.codes' contient un code invalide."
-            )
-        if not str(value).strip():
-            raise AcquisitionContractError(
-                "'selection.scope.codes' contient un code vide."
-            )
-
 
 @dataclass(frozen=True, slots=True)
 class AcquisitionContract:

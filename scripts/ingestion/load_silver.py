@@ -11,7 +11,7 @@ import sys
 import uuid
 
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterator
@@ -28,7 +28,9 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.common.config_bundle import ConfigBundle, load_config_bundle
 from scripts.common.database import get_connection
 from scripts.common import metadata
+from scripts.common.scope import resolve_department_codes, expand_scope_to_department_units
 from scripts.ingestion.writers import PostgresWriter
+from scripts.ingestion.readers.geopackage_reader import GeoPackageReader, inspect_wkb
 
 
 logging.basicConfig(
@@ -38,20 +40,18 @@ logging.basicConfig(
 )
 logger = logging.getLogger("silver-loader")
 
-DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS = 900
-
 
 def get_stale_execution_timeout_seconds() -> int:
-    """Lit le délai d'expiration du heartbeat depuis l'environnement."""
+    """Retourne le délai avant expiration d'une exécution sans heartbeat."""
     raw_value = os.getenv(
         "SILVER_STALE_EXECUTION_TIMEOUT_SECONDS",
-        str(DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS),
+        str(metadata.DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS),
     )
     try:
         value = int(raw_value)
     except (TypeError, ValueError) as exc:
         raise ValueError(
-            "SILVER_STALE_EXECUTION_TIMEOUT_SECONDS doit être un entier."
+            "SILVER_STALE_EXECUTION_TIMEOUT_SECONDS doit être un entier positif."
         ) from exc
     if value <= 0:
         raise ValueError(
@@ -111,20 +111,29 @@ def get_layer_config(
     reader = silver.get("reader", {})
     target = ingestion.target
 
-    if reader.get("adapter") != "geojson":
-        raise ValueError(
-            f"Reader non supporté pour Cadastre : {reader.get('adapter')!r}."
-        )
+    reader_adapter = str(reader.get("adapter", "")).strip().lower()
+    if reader_adapter not in {"geojson", "geopackage"}:
+        raise ValueError(f"Reader non supporté : {reader_adapter!r}.")
     if reader.get("streaming") is not True:
-        raise ValueError("Le reader GeoJSON doit fonctionner en streaming.")
-    if reader.get("preserve_source_geometry") is not True:
-        raise ValueError(
-            "Silver doit conserver les géométries sources sans transformation."
+        raise ValueError(f"Le reader {reader_adapter} doit fonctionner en streaming.")
+    dataset_raw = bundle.dataset.to_dict()
+    dataset_root = dataset_raw.get("dataset", dataset_raw)
+    source_model = dataset_root.get("source_model", {})
+    geometry_policy = source_model.get("geometry_policy", {})
+    preserve_geometry = reader.get("preserve_source_geometry")
+    if preserve_geometry is None:
+        preserve_geometry = (
+            geometry_policy.get("preserve_source_crs") is True
+            and geometry_policy.get("preserve_z") is True
+            and geometry_policy.get("preserve_m") is True
+        ) or "preserve_source_geometry_without_reprojection_or_repair" in str(
+            geometry_policy.get("silver", "")
         )
-    if reader.get("repair_geometry") is not False:
-        raise ValueError(
-            "La réparation géométrique est interdite dans Silver."
-        )
+    repair_geometry = reader.get("repair_geometry", geometry_policy.get("repair_geometry"))
+    if preserve_geometry is not True:
+        raise ValueError("Silver doit conserver les géométries sources sans transformation.")
+    if repair_geometry is not False:
+        raise ValueError("La réparation géométrique est interdite dans Silver.")
 
     batch_size = silver.get("batch_size")
     if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size <= 0:
@@ -140,9 +149,6 @@ def get_layer_config(
         )
 
     source_srid = reader.get("source_srid")
-    if isinstance(source_srid, bool) or not isinstance(source_srid, int) or source_srid <= 0:
-        raise ValueError("ingestion.silver.reader.source_srid doit être un entier positif.")
-
     crs = dataset_layer.get("geometry", {}).get("crs")
     crs_match = re.fullmatch(r"EPSG:(\d+)", str(crs or ""), flags=re.IGNORECASE)
     if crs_match is None:
@@ -150,6 +156,10 @@ def get_layer_config(
             f"CRS source non pris en charge pour {layer_name!r} : {crs!r}."
         )
     dataset_srid = int(crs_match.group(1))
+    if source_srid is None:
+        source_srid = dataset_srid
+    if isinstance(source_srid, bool) or not isinstance(source_srid, int) or source_srid <= 0:
+        raise ValueError("SRID source absent ou invalide.")
     if dataset_srid != source_srid:
         raise ValueError(
             f"Incohérence de SRID pour {layer_name!r} : "
@@ -178,18 +188,39 @@ def get_layer_config(
             f"{geometry_column_config.get('type')!r}."
         )
 
+    silver_geometry_type = geometry_type_match.group(1).strip().upper()
     silver_srid = int(geometry_type_match.group(2))
     if silver_srid != source_srid:
         raise ValueError(
             f"Incohérence de SRID entre la colonne Silver ({silver_srid}) "
             f"et le reader ({source_srid}) pour {layer_name!r}."
         )
+    dataset_geometry = dataset_layer.get("geometry", {})
+    expected_base_type = normalize_expected_geometry_types(dataset_geometry.get("type"))[0].upper()
+    sql_base_type = silver_geometry_type.removesuffix("ZM").removesuffix("Z").removesuffix("M")
+    if sql_base_type not in {expected_base_type, "GEOMETRY"}:
+        raise ValueError(
+            f"Type géométrique SQL incohérent pour {layer_name!r}: "
+            f"{silver_geometry_type!r} vs {expected_base_type!r}."
+        )
+    sql_has_z = silver_geometry_type.endswith(("Z", "ZM"))
+    sql_has_m = silver_geometry_type.endswith(("M", "ZM"))
+    if dataset_geometry.get("has_z") is not None and sql_has_z != bool(dataset_geometry["has_z"]):
+        raise ValueError(f"Dimension Z de la colonne Silver incohérente pour {layer_name!r}.")
+    if dataset_geometry.get("has_m") is not None and sql_has_m != bool(dataset_geometry["has_m"]):
+        raise ValueError(f"Dimension M de la colonne Silver incohérente pour {layer_name!r}.")
 
     compression = str(file_config.get("compression") or "none").lower()
-    if compression not in {"gzip", "none", ""}:
+    supported_compressions = {"none", ""} if reader_adapter == "geopackage" else {"gzip", "none", ""}
+    if compression not in supported_compressions:
         raise ValueError(
             f"Compression source non supportée pour {layer_name!r} : {compression!r}."
         )
+    source_format = str(file_config.get("format") or "").lower()
+    if reader_adapter == "geopackage" and source_format not in {"gpkg", "geopackage"}:
+        raise ValueError(f"Le reader GeoPackage exige un format gpkg, reçu {source_format!r}.")
+    if reader_adapter == "geojson" and source_format not in {"geojson", "json"}:
+        raise ValueError(f"Le reader GeoJSON exige un format GeoJSON, reçu {source_format!r}.")
 
     return {
         "layer_name": layer_name,
@@ -202,6 +233,11 @@ def get_layer_config(
         "batch_size": batch_size,
         "source_srid": source_srid,
         "compression": compression or "none",
+        "reader_adapter": reader_adapter,
+        "source_geometry_column": reader.get("geometry_column", "geometrie"),
+        "source_fid_column": dataset_root.get("identifiers", {}).get("technical_identifier", "fid"),
+        "geometry_encoding": "wkb" if reader_adapter == "geopackage" else "geojson",
+        "geometry_nullable": bool(geometry_column_config.get("nullable", True)),
         "geometry_column": geometry_column_name,
         "geometry_sql_type": geometry_type_match.group(1).strip(),
     }
@@ -209,65 +245,48 @@ def get_layer_config(
 
 def validate_loading_strategy(bundle: ConfigBundle) -> None:
     """Le loader conserve les versions Silver : il n'exécute que la stratégie append."""
-    strategy = bundle.ingestion.loading.get("strategy")
+    silver_loading = bundle.ingestion.silver.get("loading", {})
+    strategy = silver_loading.get("strategy", "append")
     if strategy != "append":
         raise ValueError(
-            "Stratégie Silver incompatible : ingestion.yaml doit déclarer "
-            f"loading.strategy: append (valeur actuelle : {strategy!r}). "
-            "Le loader n'effectue ni TRUNCATE ni remplacement de snapshot."
+            "Stratégie Silver incompatible : silver.loading.strategy doit valoir 'append'. "
+            f"Valeur actuelle : {strategy!r}. La stratégie globale loading.strategy "
+            "reste réservée au processus de construction/publication Gold."
         )
 
 
 def resolve_scopes(
     bundle: ConfigBundle,
     requested_scope_codes: list[str] | None = None,
+    acquisition_scope: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
-    """Résout les unités territoriales déclarées dans acquisition.yaml.
-
-    department : une unité de chargement par code département.
-    national   : une unité nationale unique, code conventionnel FR.
-    Les codes passés en CLI ne peuvent que restreindre le contrat, jamais l'élargir.
-    """
-    scope = bundle.acquisition.scope
-    scope_type = str(scope.get("type", "")).strip().lower()
-    configured_codes = [str(value).strip() for value in scope.get("codes", [])]
-
-    if scope_type == "department":
-        if not configured_codes:
-            raise ValueError("Le scope department exige au moins un code dans acquisition.yaml.")
-        if any(not code for code in configured_codes):
-            raise ValueError("Un code département vide est déclaré dans acquisition.yaml.")
-    elif scope_type == "national":
-        if not configured_codes:
-            configured_codes = ["FR"]
-        if len(configured_codes) != 1:
-            raise ValueError("Le scope national doit désigner une seule unité de chargement.")
-        if configured_codes[0].upper() not in {"FR", "NATIONAL"}:
-            raise ValueError(
-                "Pour un scope national, le code doit être 'FR' (convention retenue) "
-                "ou 'NATIONAL'."
-            )
-        configured_codes = ["FR"]
-    else:
+    """Résout les unités depuis le périmètre réellement persisté en Bronze."""
+    configured = bundle.acquisition.scope
+    configured_type = str(configured.get("type", "")).strip().lower()
+    if configured_type not in {"department", "national"}:
         raise ValueError(
-            f"Scope non pris en charge par ce loader : {scope_type!r}. "
-            "Valeurs prises en charge : department, national."
+            f"Scope non pris en charge : {configured_type!r}. Valeurs : department, national."
         )
+    configured_codes = resolve_department_codes(configured.get("codes"))
 
-    if requested_scope_codes:
-        requested = list(dict.fromkeys(str(code).strip() for code in requested_scope_codes))
-        unknown = sorted(set(requested) - set(configured_codes))
-        if unknown:
-            raise ValueError(
-                f"Périmètres demandés absents du contrat Acquisition : {unknown}. "
-                f"Périmètres configurés : {configured_codes}."
-            )
-        configured_codes = requested
-
-    return [
-        {"country_code": "FR", "scope_type": scope_type, "scope_code": code}
-        for code in configured_codes
-    ]
+    if acquisition_scope is None:
+        raise ValueError(
+            "Le périmètre réel de l'acquisition doit être lu dans meta.acquisition "
+            "avant de planifier l'ingestion."
+        )
+    actual_type = str(acquisition_scope.get("scope_type", "")).strip().lower()
+    if actual_type not in {"department", "national"}:
+        raise ValueError(f"Type de périmètre enregistré invalide : {actual_type!r}.")
+    if actual_type == "national" and configured_type != "national":
+        raise ValueError("L'acquisition est nationale mais le contrat chargé ne l'est pas.")
+    actual_codes = resolve_department_codes(acquisition_scope.get("scope_codes"))
+    outside_contract = sorted(set(actual_codes) - set(configured_codes))
+    if outside_contract:
+        raise ValueError(
+            f"L'acquisition contient des départements absents du contrat : {outside_contract}."
+        )
+    codes = resolve_department_codes(actual_codes, requested_scope_codes)
+    return expand_scope_to_department_units(codes)
 
 
 # ============================================================
@@ -348,7 +367,8 @@ def validate_acquired_dataset(
 
     expected_format = str(layer_config["file"].get("format", "")).lower()
     actual_format = str(dataset.get("file_format", "")).lower()
-    if actual_format != expected_format:
+    format_aliases = {"geopackage": "gpkg", "gpkg": "gpkg", "geojson": "geojson", "json": "geojson"}
+    if format_aliases.get(actual_format, actual_format) != format_aliases.get(expected_format, expected_format):
         raise ValueError(
             f"Format Bronze inattendu : {actual_format!r} != {expected_format!r}."
         )
@@ -374,8 +394,12 @@ def get_source_value(feature: dict[str, Any], source: str) -> Any:
     for part in source.split("."):
         if not isinstance(current, dict):
             return None
-        current = current.get(part)
-
+        if part in current:
+            current = current.get(part)
+        elif isinstance(current, dict) and "properties" in current and part in current["properties"]:
+            current = current["properties"].get(part)
+        else:
+            return None
     return current
 
 
@@ -392,53 +416,53 @@ def convert_value(
     if value is None:
         if column_config.get("nullable", True):
             return None
-        raise ValueError(
-            f"Valeur NULL interdite : ligne {row_number}, colonne {column_name}."
-        )
+        raise ValueError(f"Valeur NULL interdite : ligne {row_number}, colonne {column_name}.")
 
     column_type = str(column_config["type"]).upper().strip()
-
-    if column_type.startswith("VARCHAR"):
+    if column_type.startswith(("VARCHAR", "CHAR")) or column_type in {"TEXT", "UUID"}:
         result = str(value)
         length_match = re.search(r"\((\d+)\)", column_type)
-        if length_match:
-            max_length = int(length_match.group(1))
-            if len(result) > max_length:
-                raise ValueError(
-                    f"Valeur trop longue : ligne {row_number}, colonne {column_name}, "
-                    f"longueur {len(result)}, maximum {max_length}."
-                )
+        if length_match and len(result) > int(length_match.group(1)):
+            raise ValueError(
+                f"Valeur trop longue : ligne {row_number}, colonne {column_name}, "
+                f"longueur {len(result)}, maximum {length_match.group(1)}."
+            )
         return result
 
     if column_type in {"INTEGER", "BIGINT", "SMALLINT"}:
         number = Decimal(str(value))
         if number != number.to_integral_value():
-            raise ValueError(
-                f"Entier invalide : ligne {row_number}, "
-                f"colonne {column_name} : {value!r}."
-            )
+            raise ValueError(f"Entier invalide : ligne {row_number}, colonne {column_name} : {value!r}.")
         return int(number)
+
+    if column_type in {"REAL", "DOUBLE PRECISION", "NUMERIC", "DECIMAL"} or column_type.startswith(("NUMERIC(", "DECIMAL(")):
+        return Decimal(str(value))
 
     if column_type == "BOOLEAN":
         if isinstance(value, bool):
             return value
-        raise ValueError(
-            f"Booléen invalide : ligne {row_number}, "
-            f"colonne {column_name} : {value!r}."
-        )
+        if value in (0, 1):
+            return bool(value)
+        raise ValueError(f"Booléen invalide : ligne {row_number}, colonne {column_name} : {value!r}.")
 
     if column_type == "DATE":
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return value
         try:
-            return date.fromisoformat(str(value))
+            return date.fromisoformat(str(value)[:10])
         except ValueError as exc:
-            raise ValueError(
-                f"Date invalide : ligne {row_number}, "
-                f"colonne {column_name} : {value!r}."
-            ) from exc
+            raise ValueError(f"Date invalide : ligne {row_number}, colonne {column_name} : {value!r}.") from exc
 
-    raise ValueError(
-        f"Type SQL non géré : {column_type}, colonne {column_name}."
-    )
+    if column_type in {
+    "TIMESTAMP",
+    "TIMESTAMP WITHOUT TIME ZONE",
+    "TIMESTAMPTZ",
+    "TIMESTAMP WITH TIME ZONE",
+}:
+    # Conserver la valeur source sans parsing Python.
+    # PostgreSQL effectuera la conversion et la normalisation.
+        return str(value)
+    raise ValueError(f"Type SQL non géré : {column_type}, colonne {column_name}.")
 
 
 # ============================================================
@@ -477,57 +501,74 @@ def convert_feature(
     row_number: int,
 ) -> tuple[Any, ...]:
     geometry = feature.get("geometry")
-    if is_empty_geometry(geometry):
-        raise ValueError(
-            f"Géométrie absente ou vide à la ligne {row_number}."
-        )
+    geometry_nullable = layer_config.get("geometry_nullable", True)
 
-    expected_types = normalize_expected_geometry_types(
-        layer_config["dataset_layer"]["geometry"]["type"]
-    )
-    geometry_type = geometry.get("type")
-    if geometry_type not in expected_types:
-        raise ValueError(
-            f"Type géométrique inattendu à la ligne {row_number} : "
-            f"{geometry_type!r} (attendu : {', '.join(expected_types)})."
+    if geometry is None:
+        if not geometry_nullable:
+            raise ValueError(f"Géométrie absente à la ligne {row_number}.")
+    elif isinstance(geometry, (bytes, bytearray, memoryview)):
+        info = inspect_wkb(bytes(geometry))
+        expected_types = normalize_expected_geometry_types(
+            layer_config["dataset_layer"]["geometry"]["type"]
         )
+        if info["geometry_type"] not in expected_types:
+            raise ValueError(
+                f"Type WKB inattendu à la ligne {row_number}: {info['geometry_type']!r}; "
+                f"attendu: {expected_types}."
+            )
+        actual_srid = feature.get("geometry_srid")
+        if actual_srid is not None and int(actual_srid) != layer_config["source_srid"]:
+            raise ValueError(
+                f"SRID WKB inattendu à la ligne {row_number}: {actual_srid}, "
+                f"attendu {layer_config['source_srid']}."
+            )
+        expected_has_z = layer_config["dataset_layer"].get("geometry", {}).get("has_z")
+        expected_has_m = layer_config["dataset_layer"].get("geometry", {}).get("has_m")
+        if expected_has_z is not None and bool(expected_has_z) != info["has_z"]:
+            raise ValueError(f"Dimension Z incohérente à la ligne {row_number}.")
+        if expected_has_m is not None and bool(expected_has_m) != info["has_m"]:
+            raise ValueError(f"Dimension M incohérente à la ligne {row_number}.")
+    elif isinstance(geometry, dict):
+        if is_empty_geometry(geometry):
+            if not geometry_nullable:
+                raise ValueError(f"Géométrie vide à la ligne {row_number}.")
+        else:
+            expected_types = normalize_expected_geometry_types(
+                layer_config["dataset_layer"]["geometry"]["type"]
+            )
+            if geometry.get("type") not in expected_types:
+                raise ValueError(
+                    f"Type géométrique inattendu à la ligne {row_number}: "
+                    f"{geometry.get('type')!r} (attendu: {expected_types})."
+                )
+    else:
+        raise ValueError(f"Représentation géométrique invalide à la ligne {row_number}.")
 
     values: list[Any] = []
-
     for column_name, column_config in layer_config["columns"].items():
-        # Colonnes générées par PostgreSQL.
-        if column_config.get("generation") == "identity":
+        if column_config.get("generation") == "identity" or column_config.get("default") is not None:
             continue
-        if column_config.get("default") is not None:
-            continue
-
         source = column_config.get("source")
         if source == "execution_id":
             value = execution_id
         elif source == "source_row_number":
             value = row_number
         elif source == "geometry":
-            value = json.dumps(
-                geometry,
-                ensure_ascii=False,
-                separators=(",", ":"),
-                default=lambda obj: float(obj) if isinstance(obj, Decimal) else obj,
-            )
+            if geometry is None:
+                value = None
+            elif isinstance(geometry, (bytes, bytearray, memoryview)):
+                value = bytes(geometry)
+            else:
+                value = json.dumps(
+                    geometry, ensure_ascii=False, separators=(",", ":"),
+                    default=lambda obj: float(obj) if isinstance(obj, Decimal) else obj,
+                )
         elif isinstance(source, str) and source:
             raw_value = get_source_value(feature, source)
-            value = convert_value(
-                raw_value,
-                column_name,
-                column_config,
-                row_number,
-            )
+            value = convert_value(raw_value, column_name, column_config, row_number)
         else:
-            raise ValueError(
-                f"Source absente ou invalide pour la colonne {column_name!r}."
-            )
-
+            raise ValueError(f"Source absente ou invalide pour la colonne {column_name!r}.")
         values.append(value)
-
     return tuple(values)
 
 
@@ -592,6 +633,8 @@ def process_geojson(
     batch: list[tuple[Any, ...]] = []
 
     logger.info("Début de lecture GeoJSON : %s", path)
+    if not dry_run:
+        metadata.heartbeat_execution(execution_id)
 
     with open_source_file(path, layer_config["compression"]) as source:
         for feature in ijson.items(source, "features.item"):
@@ -661,6 +704,90 @@ def process_geojson(
     return records_read, records_loaded
 
 
+def process_geopackage(
+    path: Path,
+    bundle: ConfigBundle,
+    layer_name: str,
+    execution_id: uuid.UUID | None,
+    cursor: Any = None,
+    dry_run: bool = False,
+    stats: dict[str, int] | None = None,
+) -> tuple[int, int]:
+    layer_config = get_layer_config(bundle, layer_name)
+    if layer_config["reader_adapter"] != "geopackage":
+        raise ValueError(f"La couche {layer_name!r} n'est pas configurée pour GeoPackage.")
+    if not dry_run and (execution_id is None or cursor is None):
+        raise ValueError("execution_id et curseur PostgreSQL obligatoires hors DRY-RUN.")
+
+    writer = PostgresWriter()
+    query = None if dry_run else writer.build_insert_query(layer_config)[0]
+    stats = stats if stats is not None else {}
+    records_read = records_loaded = 0
+    batch: list[tuple[Any, ...]] = []
+    dataset_geometry = layer_config["dataset_layer"].get("geometry", {})
+    expected_types = normalize_expected_geometry_types(dataset_geometry.get("type"))
+    reader = GeoPackageReader(
+        layer_name,
+        expected_srid=layer_config["source_srid"],
+        expected_geometry_types=expected_types,
+        expected_has_z=dataset_geometry.get("has_z"),
+        expected_has_m=dataset_geometry.get("has_m"),
+        expected_geometry_column=layer_config["source_geometry_column"],
+        expected_fid_column=layer_config["source_fid_column"],
+    )
+    logger.info("Début de lecture GeoPackage : fichier=%s, couche=%s", path, layer_name)
+    if not dry_run:
+        metadata.heartbeat_execution(execution_id)
+
+    for feature in reader.read(path, compression=layer_config["compression"]):
+        records_read += 1
+        stats["records_read"] = records_read
+        row = convert_feature(feature, layer_config, execution_id, records_read)
+        if dry_run:
+            continue
+        batch.append(row)
+        if len(batch) >= layer_config["batch_size"]:
+            records_loaded += writer.write_batch(cursor, query, batch)
+            stats["records_loaded"] = records_loaded
+            batch.clear()
+            metadata.heartbeat_execution(execution_id)
+
+    if batch and not dry_run:
+        records_loaded += writer.write_batch(cursor, query, batch)
+        batch.clear()
+        metadata.heartbeat_execution(execution_id)
+    stats["records_read"] = records_read
+    stats["records_loaded"] = records_loaded
+    stats["empty_geometry_count"] = 0
+    if not dry_run and records_read != records_loaded:
+        raise RuntimeError(
+            f"Incohérence GeoPackage : {records_read} features lues, "
+            f"{records_loaded} lignes chargées."
+        )
+    logger.info(
+        "%s GeoPackage terminé : %s features lues, %s lignes chargées.",
+        "DRY-RUN" if dry_run else "Chargement", records_read, records_loaded,
+    )
+    return records_read, records_loaded
+
+
+def process_source(
+    path: Path,
+    bundle: ConfigBundle,
+    layer_name: str,
+    execution_id: uuid.UUID | None,
+    cursor: Any = None,
+    dry_run: bool = False,
+    stats: dict[str, int] | None = None,
+) -> tuple[int, int]:
+    adapter = get_layer_config(bundle, layer_name)["reader_adapter"]
+    processor = process_geopackage if adapter == "geopackage" else process_geojson
+    return processor(
+        path=path, bundle=bundle, layer_name=layer_name,
+        execution_id=execution_id, cursor=cursor, dry_run=dry_run, stats=stats,
+    )
+
+
 # ============================================================
 # LOAD ORCHESTRATION
 # ============================================================
@@ -725,7 +852,7 @@ def load_dataset(
             "records_loaded": 0,
             "empty_geometry_count": 0,
         }
-        records_read, _ = process_geojson(
+        records_read, _ = process_source(
             path=path,
             bundle=bundle,
             layer_name=layer_name,
@@ -776,14 +903,10 @@ def load_dataset(
     }
 
     try:
-        # Premier heartbeat avant le début du traitement. Les heartbeats suivants
-        # sont autonomes et émis après chaque lot écrit.
-        metadata.heartbeat_execution(execution_id)
-
         # Les insertions Silver et le statut SUCCESS sont atomiques.
         with get_connection() as connection:
             with connection.cursor() as cursor:
-                records_read, records_loaded = process_geojson(
+                records_read, records_loaded = process_source(
                     path=path,
                     bundle=bundle,
                     layer_name=layer_name,
@@ -844,8 +967,30 @@ def load_acquisition(
     """Prépare le plan d'ingestion puis délègue son exécution à l'Engine commun."""
     bundle = load_configuration(domain)
     validate_loading_strategy(bundle)
-    scopes = resolve_scopes(bundle, requested_scope_codes)
-    layers = layer_names or ["parcelles"]
+    acquisition_scope = metadata.get_acquisition_scope(acquisition_id)
+    if acquisition_scope.get("source_name") != bundle.dataset.provider.get("source_name"):
+        raise ValueError(
+            "La source de l'acquisition ne correspond pas au DatasetContract : "
+            f"{acquisition_scope.get('source_name')!r}."
+        )
+    if acquisition_scope.get("vintage") is not None and str(acquisition_scope["vintage"]) != bundle.acquisition.vintage:
+        raise ValueError(
+            "Le millésime de l'acquisition ne correspond pas au contrat chargé : "
+            f"{acquisition_scope['vintage']!r} != {bundle.acquisition.vintage!r}."
+        )
+    if acquisition_scope.get("acquisition_status") not in {"SUCCESS", "PARTIAL"}:
+        raise ValueError(
+            "L'acquisition doit être clôturée en SUCCESS ou PARTIAL avant ingestion ; "
+            f"statut actuel : {acquisition_scope.get('acquisition_status')!r}."
+        )
+    scopes = resolve_scopes(bundle, requested_scope_codes, acquisition_scope)
+    if layer_names is None:
+        if domain == "cadastre":
+            layers = ["parcelles"]
+        else:
+            raise ValueError("Préciser --layer ou --all-layers pour ce domaine.")
+    else:
+        layers = layer_names
 
     unknown_layers = sorted(set(layers) - set(bundle.selected_layers))
     if unknown_layers:
@@ -927,7 +1072,14 @@ def main() -> int:
 
     try:
         bundle = load_configuration(args.domain)
-        layers = list(bundle.selected_layers) if args.all_layers else (args.layers or ["parcelles"])
+        if args.all_layers:
+            layers = list(bundle.selected_layers)
+        elif args.layers:
+            layers = args.layers
+        elif args.domain == "cadastre":
+            layers = ["parcelles"]
+        else:
+            layers = None
         return load_acquisition(
             acquisition_id=acquisition_id,
             domain=args.domain,

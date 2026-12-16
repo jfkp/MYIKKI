@@ -45,11 +45,21 @@ class PostgresWriter:
                     raise ValueError(
                         f"SRID source invalide pour la colonne géométrique {column_name!r}."
                     )
-                placeholders.append(
-                    sql.SQL("ST_SetSRID(ST_GeomFromGeoJSON(%s), {})").format(
-                        sql.Literal(srid)
+                encoding = layer_config.get("geometry_encoding", "geojson")
+                if encoding == "wkb":
+                    placeholders.append(
+                        sql.SQL("ST_GeomFromWKB(%s, {})").format(sql.Literal(srid))
                     )
-                )
+                elif encoding == "geojson":
+                    placeholders.append(
+                        sql.SQL("ST_SetSRID(ST_GeomFromGeoJSON(%s), {})").format(
+                            sql.Literal(srid)
+                        )
+                    )
+                else:
+                    raise ValueError(
+                        f"Encodage géométrique non supporté : {encoding!r}."
+                    )
             else:
                 placeholders.append(sql.Placeholder())
 

@@ -28,6 +28,7 @@ from scripts.common.metadata import (
     register_dataset_version,
 )
 from scripts.common.paths import PROJECT_ROOT
+from scripts.common.scope import resolve_acquisition_scope
 from scripts.bdtopo.catalog import check_archive_url
 from scripts.bdtopo.validate import (
     extract_geopackage,
@@ -53,30 +54,17 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def normalize_department(value: Any) -> str:
-    if isinstance(value, bool):
-        raise ValueError(f"Code départemental invalide : {value!r}")
-    code = str(value).strip().upper()
-    if code.isdigit() and len(code) == 1:
-        code = code.zfill(2)
-    pattern = r"^(?:0[1-9]|1[0-9]|2[1-9]|[3-8][0-9]|9[0-5]|2A|2B|97[1-6])$"
-    if not re.fullmatch(pattern, code):
-        raise ValueError(f"Code départemental invalide : {value!r}")
-    return code
+    """Compatibilité locale : délègue la normalisation au contrat Scope commun."""
+    from scripts.common.scope import normalize_department_code
+    return normalize_department_code(value)
 
 
-def resolve_scope(scope_config: dict[str, Any], departments_override: list[str] | None = None) -> tuple[str, list[str]]:
-    scope_type = str(scope_config.get("type", "")).strip().lower()
-    raw_codes = departments_override if departments_override is not None else scope_config.get("codes")
-    if departments_override is not None:
-        scope_type = "department"
-    if scope_type not in {"department", "national"}:
-        raise ValueError(f"Type de périmètre non supporté : {scope_type!r}.")
-    if not isinstance(raw_codes, list) or not raw_codes:
-        raise ValueError("Le périmètre doit contenir au moins un code dans selection.scope.codes.")
-    codes = list(dict.fromkeys(normalize_department(x) for x in raw_codes))
-    if len(codes) != len(raw_codes):
-        logger.warning("Les codes départementaux en doublon ont été ignorés.")
-    return scope_type, codes
+def resolve_scope(
+    scope_config: dict[str, Any],
+    departments_override: list[str] | None = None,
+) -> tuple[str, list[str]]:
+    return resolve_acquisition_scope(scope_config, departments_override)
+
 
 
 def resolve_layers(configured: tuple[str, ...], override: list[str] | None, allow_override: bool) -> list[str]:
@@ -313,6 +301,18 @@ def acquire(config_path: Path | None = None, departments_override: list[str] | N
     if scope_override:
         if scope_override not in {"department", "national"}:
             raise ValueError("--scope accepte department ou national.")
+        configured_scope_type = str(scope_cfg.get("type", "")).strip().lower()
+        if scope_override == "national":
+            if configured_scope_type != "national":
+                raise ValueError(
+                    "--scope national exige que acquisition.yaml déclare déjà "
+                    "scope.type: national et une liste explicite de départements."
+                )
+            if departments_override is not None:
+                raise ValueError(
+                    "Ne pas combiner --scope national avec --departments : "
+                    "une surcharge partielle ne constitue plus une couverture nationale."
+                )
         scope_type = scope_override
     country_code = str(scope_cfg.get("country_code", "FR")).upper()
     layers = resolve_layers(contract.selected_layers, layers_override,

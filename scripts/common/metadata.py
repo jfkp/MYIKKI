@@ -16,6 +16,8 @@ from scripts.common.database import get_connection
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS = 900
+
 def _connection_context(connection: Any | None = None):
     """Réutilise une transaction existante ou ouvre une connexion autonome."""
     return nullcontext(connection) if connection is not None else get_connection()
@@ -119,6 +121,33 @@ def create_acquisition(
                 ),
             )
     logger.info("Acquisition créée : %s", acquisition_id)
+
+
+def get_acquisition_scope(acquisition_id: uuid.UUID) -> dict[str, Any]:
+    """Retourne le périmètre réellement enregistré pour une acquisition."""
+    query = """
+        SELECT acquisition_id, source_name, vintage, scope_type, scope_codes,
+               acquisition_status
+        FROM meta.acquisition
+        WHERE acquisition_id = %s
+    """
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(query, (acquisition_id,))
+            row = cur.fetchone()
+    if row is None:
+        raise ValueError(f"Acquisition introuvable : {acquisition_id}.")
+    codes = row.get("scope_codes")
+    if isinstance(codes, str):
+        import json
+        codes = json.loads(codes)
+    if not isinstance(codes, list) or not codes:
+        raise ValueError(
+            f"Périmètre enregistré invalide pour l'acquisition {acquisition_id}: "
+            "scope_codes doit être une liste non vide."
+        )
+    row["scope_codes"] = [str(code) for code in codes]
+    return dict(row)
 
 
 def complete_acquisition(
@@ -729,9 +758,6 @@ def get_dataset_load_status(dataset_version_id: int) -> dict[str, Any]:
     return result
 
 
-DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS = 900
-
-
 def claim_dataset_execution(
     dataset: dict[str, Any],
     stale_after_seconds: int = DEFAULT_STALE_EXECUTION_TIMEOUT_SECONDS,
@@ -741,8 +767,9 @@ def claim_dataset_execution(
     Le verrouillage de dataset_version sérialise les réservations concurrentes
     de cette version, même si plusieurs acquisitions pointent vers elle.
     """
-    if not isinstance(stale_after_seconds, int) or stale_after_seconds <= 0:
+    if isinstance(stale_after_seconds, bool) or not isinstance(stale_after_seconds, int) or stale_after_seconds <= 0:
         raise ValueError("stale_after_seconds doit être un entier strictement positif")
+
     dataset_version_id = dataset.get("dataset_version_id")
     acquisition_dataset_id = dataset.get("acquisition_dataset_id")
     if dataset_version_id is None or acquisition_dataset_id is None:
@@ -769,31 +796,27 @@ def claim_dataset_execution(
             if cur.fetchone() is None:
                 raise ValueError(f"Version de dataset introuvable : {dataset_version_id}")
 
-            # Une exécution RUNNING sans heartbeat récent est considérée
-            # comme abandonnée. Le verrou dataset_version sérialise cette
-            # décision avec toutes les autres tentatives de réservation.
+            # Une exécution RUNNING sans heartbeat récent est considérée abandonnée.
+            # Le balayage est limité à la version verrouillée pour préserver
+            # la sérialisation des réservations concurrentes.
             cur.execute(
                 """
                 UPDATE meta.ingestion_execution ie
                 SET status = 'FAILED',
                     completed_at = CURRENT_TIMESTAMP,
-                    records_loaded = 0,
                     error_message = %s
                 FROM meta.acquisition_dataset ad
                 WHERE ad.acquisition_dataset_id = ie.acquisition_dataset_id
                   AND ad.dataset_version_id = %s
                   AND ie.status = 'RUNNING'
-                  AND ie.heartbeat_at <
-                      CURRENT_TIMESTAMP - (%s * INTERVAL '1 second')
+                  AND ie.heartbeat_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 second')
                 """,
                 (
-                    "Execution abandoned: heartbeat timeout "
-                    f"({stale_after_seconds} seconds without activity)",
+                    f"Exécution considérée abandonnée : aucun heartbeat depuis {stale_after_seconds} secondes.",
                     dataset_version_id,
                     stale_after_seconds,
                 ),
             )
-            expired_count = cur.rowcount
 
             cur.execute(
                 """
@@ -835,32 +858,8 @@ def claim_dataset_execution(
                 ),
             )
 
-    if expired_count:
-        logger.warning(
-            "%s exécution(s) abandonnée(s) clôturée(s) en FAILED pour version=%s.",
-            expired_count,
-            dataset_version_id,
-        )
     logger.info("Dataset réservé : version=%s, exécution=%s", dataset_version_id, execution_id)
     return {"claimed": True, "status": "CLAIMED", "execution_id": execution_id}
-
-
-def heartbeat_execution(execution_id: uuid.UUID) -> None:
-    """Actualise le bail d'une exécution RUNNING dans une transaction autonome."""
-    query = """
-        UPDATE meta.ingestion_execution
-        SET heartbeat_at = CURRENT_TIMESTAMP
-        WHERE execution_id = %s
-          AND status = 'RUNNING'
-    """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query, (execution_id,))
-            if cur.rowcount != 1:
-                raise RuntimeError(
-                    f"Impossible d'actualiser le heartbeat de l'exécution {execution_id} "
-                    "(exécution absente ou non RUNNING)."
-                )
 
 
 def create_execution(dataset: dict[str, Any]) -> uuid.UUID:
@@ -887,6 +886,22 @@ def create_execution(dataset: dict[str, Any]) -> uuid.UUID:
             )
     logger.info("Exécution créée : %s", execution_id)
     return execution_id
+
+
+def heartbeat_execution(execution_id: uuid.UUID) -> None:
+    """Actualise le heartbeat d'une exécution Silver toujours RUNNING."""
+    query = """
+        UPDATE meta.ingestion_execution
+        SET heartbeat_at = CURRENT_TIMESTAMP
+        WHERE execution_id = %s AND status = 'RUNNING'
+    """
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, (execution_id,))
+            if cur.rowcount != 1:
+                raise RuntimeError(
+                    f"Impossible d'actualiser le heartbeat de l'exécution {execution_id}"
+                )
 
 
 def complete_execution(

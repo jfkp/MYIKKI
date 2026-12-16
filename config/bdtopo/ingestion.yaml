@@ -192,7 +192,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -276,7 +276,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -430,7 +430,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -559,7 +559,7 @@ silver:
         geom:
           type: geometry(LINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -728,7 +728,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -882,7 +882,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1016,7 +1016,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1115,7 +1115,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1232,7 +1232,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1424,7 +1424,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1533,7 +1533,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1660,7 +1660,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1769,7 +1769,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1873,7 +1873,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -1972,7 +1972,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -2076,7 +2076,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -2215,7 +2215,7 @@ silver:
         geom:
           type: geometry(MULTILINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -2697,9 +2697,9 @@ silver:
           source: id_ban_odonyme_gauche
           description: Attribut source BD TOPO (TEXT); valeur et nullité source conservées.
         geom:
-          type: geometry(LINESTRING,2154)
+          type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -2813,7 +2813,7 @@ silver:
         geom:
           type: geometry(MULTILINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3087,7 +3087,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3251,7 +3251,7 @@ silver:
         geom:
           type: geometry(POINTZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3450,7 +3450,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3614,7 +3614,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3743,7 +3743,7 @@ silver:
         geom:
           type: geometry(MULTILINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -3892,7 +3892,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4031,7 +4031,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4135,7 +4135,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4244,7 +4244,7 @@ silver:
         geom:
           type: geometry(LINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4383,7 +4383,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4527,7 +4527,7 @@ silver:
         geom:
           type: geometry(POINTZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4666,7 +4666,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4785,7 +4785,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -4914,7 +4914,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5093,7 +5093,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5252,7 +5252,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5351,7 +5351,7 @@ silver:
         geom:
           type: geometry(MULTILINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5500,7 +5500,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5654,7 +5654,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5778,7 +5778,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -5917,7 +5917,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6141,7 +6141,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6270,7 +6270,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6399,7 +6399,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6538,7 +6538,7 @@ silver:
         geom:
           type: geometry(LINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6627,7 +6627,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6751,7 +6751,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -6900,7 +6900,7 @@ silver:
         geom:
           type: geometry(POINT,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -7054,7 +7054,7 @@ silver:
         geom:
           type: geometry(POINTZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -7183,7 +7183,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -7307,7 +7307,7 @@ silver:
         geom:
           type: geometry(POINTZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -7461,7 +7461,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS et dimension d’origine ; aucune réparation en Silver.
         loaded_at:
           type: TIMESTAMPTZ
@@ -7580,7 +7580,7 @@ silver:
         geom:
           type: geometry(MULTILINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS EPSG:2154 et dimension Z/M d’origine ; aucune conversion
             ni réparation en Silver.
         loaded_at:
@@ -7690,7 +7690,7 @@ silver:
         geom:
           type: geometry(LINESTRING,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS EPSG:2154 et dimension Z/M d’origine ; aucune conversion
             ni réparation en Silver.
         loaded_at:
@@ -7815,7 +7815,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGONZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS EPSG:2154 et dimension Z/M d’origine ; aucune conversion
             ni réparation en Silver.
         loaded_at:
@@ -7950,7 +7950,7 @@ silver:
         geom:
           type: geometry(LINESTRINGZ,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS EPSG:2154 et dimension Z/M d’origine ; aucune conversion
             ni réparation en Silver.
         loaded_at:
@@ -8055,7 +8055,7 @@ silver:
         geom:
           type: geometry(MULTIPOLYGON,2154)
           nullable: true
-          source: geometrie
+          source: geometry
           description: Géométrie source conservée en CRS EPSG:2154 et dimension Z/M d’origine ; aucune conversion
             ni réparation en Silver.
         loaded_at:

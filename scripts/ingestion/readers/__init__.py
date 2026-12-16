@@ -1,4 +1,4 @@
-from scripts.ingestion.readers.base import FeatureReader
-from scripts.ingestion.readers.geojson_reader import GeoJSONReader
+from .geojson_reader import GeoJSONReader
+from .geopackage_reader import GeoPackageReader
 
-__all__ = ["FeatureReader", "GeoJSONReader"]
+__all__ = ["GeoJSONReader", "GeoPackageReader"]
