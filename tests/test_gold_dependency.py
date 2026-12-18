@@ -1,7 +1,7 @@
 
 import pytest
 
-from scripts.gold.dependency import order_gold_objects
+from scripts.gold.objects.dependency import order_gold_objects
 
 
 def test_order_respects_load_order():

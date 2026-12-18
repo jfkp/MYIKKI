@@ -1338,7 +1338,46 @@ transformations:
     record_original_validity_reason: true
     preserve_silver_unchanged: true
 quality:
-  checks: []
+  checks:
+    - name: parcelles_id_not_null
+      object: parcelles
+      type: not_null
+      columns:
+        - id
+      severity: ERROR
+      enabled: true
+
+    - name: parcelles_snapshot_id_unique
+      object: parcelles
+      type: unique
+      columns:
+        - snapshot_id
+        - id
+      severity: ERROR
+      enabled: false
+
+    - name: parcelles_geometry_valid
+      object: parcelles
+      type: geometry_valid
+      column: geom
+      severity: ERROR
+      enabled: true
+
+    - name: parcelles_geometry_not_empty
+      object: parcelles
+      type: geometry_not_empty
+      column: geom
+      severity: ERROR
+      enabled: true
+
+    - name: parcelles_geometry_srid
+      object: parcelles
+      type: geometry_srid
+      column: geom
+      srid: 4326
+      severity: ERROR
+      enabled: true
+
   validation:
     silver:
       validate_configured_source_layers: true

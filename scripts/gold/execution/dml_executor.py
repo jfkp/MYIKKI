@@ -2,7 +2,8 @@
 """Generic DML execution engine for Gold.
 
 The executor is independent from a specific database connection provider.
-Transaction management is delegated to the injected cursor context manager.
+Transaction management is delegated to the injected cursor context manager
+unless an external cursor is supplied by the caller.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 from time import perf_counter
 from typing import Any, Callable, ContextManager, Protocol
 
-from scripts.gold.generate_sql import DMLPlan
+from scripts.gold.sql.generator import DMLPlan
 
 
 class CursorProtocol(Protocol):
@@ -58,11 +59,8 @@ class DMLExecutionResult:
 class DMLExecutor:
     """Execute DML plans using an injected transactional cursor provider.
 
-    The executor:
-    - does not open database connections directly;
-    - does not create or alter database structures;
-    - delegates transaction management to the provider;
-    - executes only the statement contained in the DMLPlan.
+    When an external cursor is supplied, the executor reuses it and
+    does not manage its lifecycle or transaction.
     """
 
     def __init__(
@@ -76,8 +74,17 @@ class DMLExecutor:
 
         self._cursor_provider = cursor_provider
 
-    def execute(self, plan: DMLPlan) -> DMLExecutionResult:
-        """Execute a DML plan and return execution metrics."""
+    def execute(
+        self,
+        plan: DMLPlan,
+        *,
+        cursor: CursorProtocol | None = None,
+    ) -> DMLExecutionResult:
+        """Execute a DML plan.
+
+        If cursor is supplied, it is used directly.
+        Otherwise, a cursor is obtained from the configured provider.
+        """
 
         if not isinstance(plan, DMLPlan):
             raise TypeError(
@@ -96,13 +103,19 @@ class DMLExecutor:
         started_at = perf_counter()
 
         try:
-            with self._cursor_provider() as cursor:
+            if cursor is not None:
                 cursor.execute(
                     plan.statement,
                     plan.parameters,
                 )
-
                 rowcount = cursor.rowcount
+            else:
+                with self._cursor_provider() as managed_cursor:
+                    managed_cursor.execute(
+                        plan.statement,
+                        plan.parameters,
+                    )
+                    rowcount = managed_cursor.rowcount
 
         except Exception as exc:
             raise DMLExecutionError(
@@ -117,7 +130,8 @@ class DMLExecutor:
         execution_seconds = perf_counter() - started_at
 
         affected_rows = (
-            rowcount if isinstance(rowcount, int) and rowcount >= 0
+            rowcount
+            if isinstance(rowcount, int) and rowcount >= 0
             else None
         )
 

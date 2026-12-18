@@ -19,8 +19,8 @@ import pytest
 from psycopg import sql
 
 from scripts.common.database import get_cursor
-from scripts.gold.generate_sql import build_insert_select
-from scripts.gold.object_registry import ObjectRegistry
+from scripts.gold.sql.generator import build_insert_select
+from scripts.gold.objects.object_registry import ObjectRegistry
 
 
 pytestmark = pytest.mark.skipif(

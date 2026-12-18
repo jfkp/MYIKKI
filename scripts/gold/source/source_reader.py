@@ -15,7 +15,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from scripts.common.database import get_connection
-from scripts.gold.source_resolver import ResolvedSource
+from scripts.gold.source.source_resolver import ResolvedSource
 
 
 logger = logging.getLogger(__name__)

@@ -174,7 +174,7 @@ def _validate_contract(config: dict[str, Any]) -> None:
             raise IngestionContractError(
                 f"'quality.checks[{index}]' doit être un mapping YAML."
             )
-        _required_string(check, "id", f"quality.checks[{index}]")
+        _required_string(check, "name", f"quality.checks[{index}]")
         _required_string(check, "type", f"quality.checks[{index}]")
 
     loading = _mapping(config.get("loading"), "loading", required=True)

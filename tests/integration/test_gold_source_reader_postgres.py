@@ -19,8 +19,8 @@ import pytest
 
 from scripts.common.database import get_cursor
 from scripts.gold.config import load_gold_config
-from scripts.gold.source_reader import PostgresSourceReader
-from scripts.gold.source_resolver import resolve_source_layer
+from scripts.gold.source.source_reader import PostgresSourceReader
+from scripts.gold.source.source_resolver import resolve_source_layer
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

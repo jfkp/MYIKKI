@@ -12,7 +12,7 @@ from scripts.gold.models import (
     StorageConfig,
     TransformationConfig,
 )
-from scripts.gold.source_resolver import (
+from scripts.gold.source.source_resolver import (
     ResolvedSource,
     SourceResolutionError,
     resolve_object_source,

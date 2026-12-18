@@ -4,12 +4,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from scripts.gold.source_reader import (
+from scripts.gold.source.source_reader import (
     PostgresSourceReader,
     SourceBatch,
     SourceReadError,
 )
-from scripts.gold.source_resolver import ResolvedSource
+from scripts.gold.source.source_resolver import ResolvedSource
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_read_batches_returns_rows(reader, source):
     fake_connection.cursor.return_value.__enter__.return_value = fake_cursor
 
     with patch(
-        "scripts.gold.source_reader.get_connection"
+        "scripts.gold.source.source_reader.get_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = fake_connection
         get_connection.return_value.__exit__.return_value = False
@@ -130,7 +130,7 @@ def test_read_batches_multiple_batches(reader, source):
     fake_connection.cursor.return_value.__enter__.return_value = fake_cursor
 
     with patch(
-        "scripts.gold.source_reader.get_connection"
+        "scripts.gold.source.source_reader.get_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = fake_connection
         get_connection.return_value.__exit__.return_value = False
@@ -152,7 +152,7 @@ def test_read_batches_empty_table(reader, source):
     fake_connection.cursor.return_value.__enter__.return_value = fake_cursor
 
     with patch(
-        "scripts.gold.source_reader.get_connection"
+        "scripts.gold.source.source_reader.get_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = fake_connection
         get_connection.return_value.__exit__.return_value = False
@@ -170,7 +170,7 @@ def test_read_batches_sets_read_only_transaction(reader, source):
     fake_connection.cursor.return_value.__enter__.return_value = fake_cursor
 
     with patch(
-        "scripts.gold.source_reader.get_connection"
+        "scripts.gold.source.source_reader.get_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = fake_connection
         get_connection.return_value.__exit__.return_value = False
@@ -187,7 +187,7 @@ def test_sql_error_is_wrapped(reader, source):
     fake_connection.cursor.side_effect = RuntimeError("SQL failure")
 
     with patch(
-        "scripts.gold.source_reader.get_connection"
+        "scripts.gold.source.source_reader.get_connection"
     ) as get_connection:
         get_connection.return_value.__enter__.return_value = fake_connection
         get_connection.return_value.__exit__.return_value = False

@@ -1,179 +1,265 @@
 
-from scripts.gold.fingerprint import (
-    canonical_json,
+import copy
+
+import pytest
+
+from scripts.gold.config import normalize_gold_config
+from scripts.gold.source.fingerprint import (
+    FingerprintError,
     calculate_definition_identity,
     calculate_source_fingerprint,
-    remove_descriptions,
 )
 
 
-def make_settings():
-    return {
-        "definition_version": "1",
-        "domain_name": "cadastre",
-        "publication_name": "referentiel_cadastral",
-        "scope_type": "department",
-        "loading_strategy": "full_snapshot",
-        "silver_schema": "silver",
-        "gold_schema": "gold",
-        "silver_tables": {
-            "parcelles": {
-                "table": "cad_parcelle",
-                "description": "Description Silver",
+def make_config():
+    return normalize_gold_config({
+        "contract": {
+            "name": "gold",
+            "version": "2.0",
+        },
+        "metadata": {
+            "ingestion_execution_table": "meta.ingestion_execution",
+            "snapshot_tables": {},
+        },
+        "silver": {
+            "reader": {
+                "adapter": "postgres",
             },
-            "communes": {
-                "table": "cad_communes",
+            "tables": {
+                "parcelles": {
+                    "source_layer": "parcelles",
+                    "table": "cad_parcelles",
+                    "columns": {
+                        "id": {"type": "text"},
+                        "geometry": {"type": "geometry"},
+                    },
+                },
+                "unused_layer": {
+                    "source_layer": "unused_layer",
+                    "table": "unused_table",
+                    "columns": {
+                        "id": {"type": "text"},
+                    },
+                },
             },
         },
-        "gold_tables": {
-            "parcelle": {
-                "enabled": True,
-                "source_layer": "parcelles",
-                "table": "parcelle",
-                "description": "Description Gold",
-            },
-            "commune": {
-                "enabled": True,
-                "source_layer": "communes",
-                "table": "commune",
-            },
-            "objet_desactive": {
-                "enabled": False,
-                "source_layer": "parcelles",
-                "table": "objet_desactive",
+        "gold": {
+            "objects": {
+                "parcelle": {
+                    "source_layer": "parcelles",
+                    "loader": "insert_select",
+                    "table": "parcelle",
+                    "load_order": 1,
+                    "columns": {
+                        "id": {
+                            "source": "silver.id",
+                            "nullable": False,
+                        },
+                    },
+                },
             },
         },
-    }
-
-
-def test_remove_descriptions_recursively():
-    value = {
-        "name": "objet",
-        "description": "Description",
-        "nested": {
-            "description": "Autre description",
-            "value": 10,
+        "target": {
+            "domain": {
+                "name": "cadastre",
+                "publication_name": "default",
+                "scope_type": "department",
+            },
+            "silver_schema": "silver",
+            "gold_schema": "gold",
+            "metadata_schema": "meta",
         },
-        "items": [
-            {"description": "À supprimer", "value": 20}
-        ],
-    }
-
-    result = remove_descriptions(value)
-
-    assert result == {
-        "name": "objet",
-        "nested": {"value": 10},
-        "items": [{"value": 20}],
-    }
-
-
-def test_canonical_json_is_deterministic():
-    assert canonical_json({"b": 2, "a": 1}) == (
-        canonical_json({"a": 1, "b": 2})
-    )
+        "transformations": {
+            "definitions": {},
+            "geometry_policy": {},
+        },
+        "quality": {
+            "checks": [],
+            "validation": {},
+            "rejection_policy": {},
+        },
+        "publication": {
+            "snapshot": {
+                "definition_version": "1.0",
+            },
+        },
+    })
 
 
-def test_definition_identity_is_stable():
-    settings = make_settings()
+def test_definition_identity_is_deterministic():
+    config = make_config()
 
-    hash_1, config_1 = calculate_definition_identity(settings)
-    hash_2, config_2 = calculate_definition_identity(settings)
+    hash_1, definition_1 = calculate_definition_identity(config)
+    hash_2, definition_2 = calculate_definition_identity(config)
 
     assert hash_1 == hash_2
-    assert config_1 == config_2
+    assert definition_1 == definition_2
+    assert len(hash_1) == 64
 
 
-def test_definition_identity_ignores_descriptions():
-    settings_1 = make_settings()
-    settings_2 = make_settings()
+def test_documentation_changes_do_not_change_identity():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
 
-    settings_2["gold_tables"]["parcelle"]["description"] = (
-        "Nouvelle description"
+    modified["gold"]["objects"]["parcelle"]["description"] = (
+        "Nouvelle description documentaire"
     )
-    settings_2["silver_tables"]["parcelles"]["description"] = (
-        "Nouvelle description Silver"
+    modified["silver"]["tables"]["parcelles"]["description"] = (
+        "Documentation modifiée"
     )
 
-    hash_1, _ = calculate_definition_identity(settings_1)
-    hash_2, _ = calculate_definition_identity(settings_2)
+    hash_1, _ = calculate_definition_identity(
+        normalize_gold_config(raw)
+    )
+    hash_2, _ = calculate_definition_identity(
+        normalize_gold_config(modified)
+    )
 
     assert hash_1 == hash_2
 
 
-def test_definition_identity_changes_when_mapping_changes():
-    settings_1 = make_settings()
-    settings_2 = make_settings()
+def test_unused_silver_definition_does_not_change_identity():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
 
-    settings_2["gold_tables"]["parcelle"]["table"] = (
-        "parcelle_modifiee"
+    modified["silver"]["tables"]["unused_layer"]["table"] = (
+        "another_unused_table"
     )
 
-    hash_1, _ = calculate_definition_identity(settings_1)
-    hash_2, _ = calculate_definition_identity(settings_2)
+    hash_1, _ = calculate_definition_identity(
+        normalize_gold_config(raw)
+    )
+    hash_2, _ = calculate_definition_identity(
+        normalize_gold_config(modified)
+    )
+
+    assert hash_1 == hash_2
+
+
+def test_used_silver_definition_changes_identity():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
+
+    modified["silver"]["tables"]["parcelles"]["table"] = (
+        "cad_parcelles_v2"
+    )
+
+    hash_1, _ = calculate_definition_identity(
+        normalize_gold_config(raw)
+    )
+    hash_2, _ = calculate_definition_identity(
+        normalize_gold_config(modified)
+    )
 
     assert hash_1 != hash_2
 
 
-def test_source_fingerprint_is_independent_of_dict_order():
-    executions_1 = {
-        "parcelles": {
-            "source_name": "cadastre_etalab",
-            "dataset_version_id": 10,
-            "content_hash": "abc123",
-            "records_read": 100,
-            "records_loaded": 100,
-        },
-        "communes": {
-            "source_name": "cadastre_etalab",
-            "dataset_version_id": 20,
-            "content_hash": "def456",
-            "records_read": 5,
-            "records_loaded": 5,
-        },
-    }
+def test_domain_scope_changes_identity():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
 
-    executions_2 = dict(reversed(list(executions_1.items())))
+    modified["target"]["domain"]["scope_type"] = "commune"
 
-    assert calculate_source_fingerprint(executions_1) == (
-        calculate_source_fingerprint(executions_2)
+    hash_1, _ = calculate_definition_identity(
+        normalize_gold_config(raw)
     )
+    hash_2, _ = calculate_definition_identity(
+        normalize_gold_config(modified)
+    )
+
+    assert hash_1 != hash_2
+
+
+def test_quality_checks_change_identity():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
+
+    modified["quality"]["checks"] = [
+        {
+            "name": "parcelle_id_not_null",
+            "object": "parcelle",
+            "type": "not_null",
+            "column": "id",
+            "enabled": False,
+        }
+    ]
+
+    hash_1, _ = calculate_definition_identity(
+        normalize_gold_config(raw)
+    )
+    hash_2, _ = calculate_definition_identity(
+        normalize_gold_config(modified)
+    )
+
+    assert hash_1 != hash_2
+
+
+def test_no_enabled_object_is_rejected():
+    raw = make_config().raw
+    modified = copy.deepcopy(raw)
+
+    modified["gold"]["objects"]["parcelle"]["enabled"] = False
+
+    config = normalize_gold_config(modified)
+
+    with pytest.raises(
+        FingerprintError,
+        match="without enabled Gold objects",
+    ):
+        calculate_definition_identity(config)
 
 
 def test_source_fingerprint_ignores_execution_id_when_version_exists():
     executions_1 = {
         "parcelles": {
+            "source_name": "cadastre",
             "dataset_version_id": 10,
-            "content_hash": "abc123",
+            "content_hash": "abc",
             "records_read": 100,
             "records_loaded": 100,
             "execution_id": "execution-1",
         }
     }
 
-    executions_2 = {
-        "parcelles": {
-            "dataset_version_id": 10,
-            "content_hash": "abc123",
-            "records_read": 100,
-            "records_loaded": 100,
-            "execution_id": "execution-2",
-        }
-    }
+    executions_2 = copy.deepcopy(executions_1)
+    executions_2["parcelles"]["execution_id"] = "execution-2"
 
     assert calculate_source_fingerprint(executions_1) == (
         calculate_source_fingerprint(executions_2)
     )
 
 
-def test_source_fingerprint_uses_execution_id_as_fallback():
+def test_source_fingerprint_uses_execution_id_without_stable_identity():
     executions_1 = {
-        "parcelles": {"execution_id": "execution-1"}
+        "parcelles": {
+            "source_name": "cadastre",
+            "dataset_version_id": None,
+            "content_hash": None,
+            "records_read": 100,
+            "records_loaded": 100,
+            "execution_id": "execution-1",
+        }
     }
-    executions_2 = {
-        "parcelles": {"execution_id": "execution-2"}
-    }
+
+    executions_2 = copy.deepcopy(executions_1)
+    executions_2["parcelles"]["execution_id"] = "execution-2"
 
     assert calculate_source_fingerprint(executions_1) != (
         calculate_source_fingerprint(executions_2)
+    )
+
+
+def test_source_fingerprint_is_deterministic():
+    executions = {
+        "parcelles": {
+            "source_name": "cadastre",
+            "dataset_version_id": 10,
+            "content_hash": "abc",
+            "records_read": 100,
+            "records_loaded": 100,
+        },
+    }
+
+    assert calculate_source_fingerprint(executions) == (
+        calculate_source_fingerprint(executions)
     )

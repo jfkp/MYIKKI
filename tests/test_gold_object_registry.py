@@ -1,7 +1,7 @@
 
 import pytest
 
-from scripts.gold.object_registry import ObjectRegistry, RegistryError
+from scripts.gold.objects.object_registry import ObjectRegistry, RegistryError
 
 
 class DummyLoader:

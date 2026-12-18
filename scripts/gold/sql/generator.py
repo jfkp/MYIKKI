@@ -18,11 +18,56 @@ from typing import Any, Mapping
 
 from psycopg import sql
 
-from scripts.gold.object_registry import ObjectRegistry, RegistryError
+from scripts.gold.objects.object_registry import ObjectRegistry, RegistryError
 
 
 class SQLGenerationError(ValueError):
     """Erreur de validation ou de génération d'une instruction SQL."""
+
+
+# ------------------------------------------------------------------
+# Transformations SQL standard
+# ------------------------------------------------------------------
+
+
+def geometry_normalization_expression() -> sql.Composable:
+    """Normalise une géométrie polygonale et répare les géométries invalides."""
+
+    return sql.SQL("""
+        CASE
+            WHEN ST_IsValid(source.geom)
+                THEN ST_Multi(source.geom)
+            ELSE ST_Multi(
+                ST_CollectionExtract(
+                    ST_MakeValid(source.geom),
+                    3
+                )
+            )
+        END
+    """)
+
+
+def geometry_was_repaired_expression() -> sql.Composable:
+    """Indique si la géométrie source était invalide."""
+
+    return sql.SQL("NOT ST_IsValid(source.geom)")
+
+
+def source_geometry_validity_reason_expression() -> sql.Composable:
+    """Retourne la raison d'invalidité de la géométrie source."""
+
+    return sql.SQL("""
+        CASE
+            WHEN NOT ST_IsValid(source.geom)
+                THEN ST_IsValidReason(source.geom)
+            ELSE NULL
+        END
+    """)
+
+
+# ------------------------------------------------------------------
+# Modèle du plan DML
+# ------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +85,11 @@ class DMLPlan:
     @property
     def qualified_target(self) -> str:
         return f"{self.target_schema}.{self.target_table}"
+
+
+# ------------------------------------------------------------------
+# Helpers
+# ------------------------------------------------------------------
 
 
 def _required_string(value: Any, path: str) -> str:
@@ -103,16 +153,16 @@ def _target_information(
     return name, schema, table
 
 
+# ------------------------------------------------------------------
+# Résolution des transformations
+# ------------------------------------------------------------------
+
+
 def _resolve_transformation(
     transformation_name: str,
     registry: ObjectRegistry | None,
 ) -> sql.Composable:
-    """Récupère une expression SQL dans le registre Gold.
-
-    Le registre ne déclenche pas l'exécution des composants.
-    À ce stade, une transformation doit donc être enregistrée
-    sous la forme d'une expression SQL Composable.
-    """
+    """Récupère une expression SQL dans le registre Gold."""
 
     if registry is None:
         raise SQLGenerationError(
@@ -207,6 +257,11 @@ def _column_expression(
         f"La colonne obligatoire '{column_name}' ne possède "
         "ni source, ni transformation, ni valeur par défaut."
     )
+
+
+# ------------------------------------------------------------------
+# Génération INSERT ... SELECT
+# ------------------------------------------------------------------
 
 
 def build_insert_select(

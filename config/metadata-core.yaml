@@ -488,6 +488,11 @@ objects:
       active_snapshot_id:
         type: UUID
         nullable: true
+      updated_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+
     constraints:
       primary_key:
       - - domain_name
@@ -650,3 +655,77 @@ objects:
       columns:
       - execution_id
     description: null
+  gold_snapshot_quality_check:
+    ownership: shared
+    lifecycle: managed
+    enabled: true
+    generate_ddl: true
+    columns:
+      snapshot_id:
+        type: UUID
+        nullable: false
+      object_name:
+        type: VARCHAR(150)
+        nullable: false
+      rule_name:
+        type: VARCHAR(150)
+        nullable: false
+      check_type:
+        type: VARCHAR(50)
+        nullable: false
+      severity:
+        type: VARCHAR(20)
+        nullable: false
+      status:
+        type: VARCHAR(20)
+        nullable: false
+      affected_rows:
+        type: BIGINT
+        nullable: false
+      details:
+        type: JSONB
+        nullable: false
+        default: "'{}'::jsonb"
+      execution_seconds:
+        type: DOUBLE PRECISION
+        nullable: false
+        default: '0'
+      created_at:
+        type: TIMESTAMPTZ
+        nullable: false
+        default: CURRENT_TIMESTAMP
+    constraints:
+      primary_key:
+      - - snapshot_id
+        - object_name
+        - rule_name
+      unique: []
+      foreign_keys:
+      - name: fk_gold_snapshot_quality_check_snapshot
+        columns:
+        - snapshot_id
+        references:
+          schema: meta
+          table: gold_snapshot
+          columns:
+          - snapshot_id
+        on_delete: CASCADE
+      checks:
+      - name: ck_gold_snapshot_quality_check_severity
+        expression: severity IN ('ERROR', 'WARNING')
+      - name: ck_gold_snapshot_quality_check_status
+        expression: status IN ('PASS', 'WARNING', 'ERROR')
+      - name: ck_gold_snapshot_quality_check_affected_rows
+        expression: affected_rows >= 0
+      - name: ck_gold_snapshot_quality_check_execution_seconds
+        expression: execution_seconds >= 0
+    indexes:
+    - name: ix_gold_snapshot_quality_check_status
+      columns:
+      - snapshot_id
+      - status
+    - name: ix_gold_snapshot_quality_check_object
+      columns:
+      - snapshot_id
+      - object_name
+    description: Résultats détaillés des contrôles qualité exécutés pendant un BUILD Gold. 

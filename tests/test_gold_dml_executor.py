@@ -6,8 +6,8 @@ from contextlib import contextmanager
 import pytest
 from psycopg import sql
 
-from scripts.gold.generate_sql import DMLPlan
-from scripts.gold.dml_executor import (
+from scripts.gold.sql.generator import DMLPlan
+from scripts.gold.execution.dml_executor import (
     DMLExecutionError,
     DMLExecutionResult,
     DMLExecutor,

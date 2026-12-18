@@ -18,11 +18,11 @@ import pytest
 from psycopg import sql
 
 from scripts.common.database import get_connection
-from scripts.gold.dml_executor import (
+from scripts.gold.execution.dml_executor import (
     DMLExecutionError,
     DMLExecutor,
 )
-from scripts.gold.generate_sql import DMLPlan
+from scripts.gold.sql.generator import DMLPlan
 from psycopg.rows import dict_row
 
 pytestmark = pytest.mark.skipif(
